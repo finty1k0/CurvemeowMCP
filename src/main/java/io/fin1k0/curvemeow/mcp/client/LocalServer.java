@@ -90,6 +90,19 @@ public final class LocalServer {
         stop();
     }
 
+    @SubscribeEvent
+    public static void draw(RenderLevelStageEvent e) {
+        if (session != null && session.matches(Minecraft.getInstance()))
+            Overlay.draw(e, session.overlay);
+    }
+
+    @SubscribeEvent
+    public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
+        if (session != null
+                && e.phase == net.minecraftforge.event.TickEvent.Phase.END
+                && !session.matches(Minecraft.getInstance())) stop();
+    }
+
     static void stop() {
         if (session != null) session.close();
         if (endpoint != null) endpoint.close();

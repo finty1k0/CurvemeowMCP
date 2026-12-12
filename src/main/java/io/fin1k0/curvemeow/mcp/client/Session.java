@@ -1,29 +1,194 @@
 package io.fin1k0.curvemeow.mcp.client;
 
 import static io.fin1k0.curvemeow.mcp.Json.*;
+import static io.fin1k0.curvemeow.mcp.model.Space.*;
 
-import com.google.gson.JsonObject;
+import com.google.gson.*;
 
+import io.fin1k0.curvemeow.forge.Cells;
+import io.fin1k0.curvemeow.geometry.*;
 import io.fin1k0.curvemeow.mcp.*;
+import io.fin1k0.curvemeow.mcp.compiler.*;
+import io.fin1k0.curvemeow.mcp.integration.*;
+import io.fin1k0.curvemeow.mcp.model.*;
+import io.fin1k0.curvemeow.mcp.operations.*;
+import io.fin1k0.curvemeow.mcp.storage.Projects;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.storage.LevelResource;
 
+import java.util.*;
+
+/**
+ * One HTTP worker owns the draft. Server owns undo and world state. Render reads immutable pieces.
+ */
 final class Session {
-    private final io.fin1k0.curvemeow.mcp.operations.Operations operations =
-            new io.fin1k0.curvemeow.mcp.operations.Operations();
+    private final Operations operations = new Operations();
+    private final Drafts drafts = new Drafts();
+    private final GameThread game;
+    private final Projects projects;
+    private final WorldEdits edits = new WorldEdits();
+    private WorldEdits.Plan plan;
+
+    record Drawing(V origin, Map<V, Partition.Piece> parts, boolean conflict) {}
+
+    volatile Drawing overlay;
+    private Drawing latest;
     private volatile boolean closed;
 
-    Session(Minecraft mc) {}
+    Session(Minecraft mc) {
+        game = new GameThread(mc);
+        projects =
+                new Projects(
+                        mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT),
+                        game.dimension());
+    }
+
+    boolean matches(Minecraft mc) {
+        return mc.level != null
+                && mc.player != null
+                && mc.player.isCreative()
+                && mc.getSingleplayerServer() != null
+                && !mc.getSingleplayerServer().isPublished()
+                && mc.level.dimension().location().toString().equals(game.dimension());
+    }
 
     void close() {
         closed = true;
+        game.close();
+        overlay = null;
     }
 
     JsonObject call(String tool, JsonObject args) {
-        check(!closed, "Session closed");
-        if (tool.equals("get_addon_status"))
-            return obj("version", CurveMeowMCP.VERSION, "mode", "integrated");
-        if (tool.equals("get_operations")) return operations.catalog(str(args, "prefix", ""));
-        throw new IllegalArgumentException("No workspace");
+        check(!closed, "Session ended");
+        return switch (tool) {
+            case "get_addon_status" ->
+                    obj(
+                            "version",
+                            CurveMeowMCP.VERSION,
+                            "mode",
+                            "private creative",
+                            "dimension",
+                            game.dimension(),
+                            "workspace",
+                            drafts.current() != null);
+            case "get_operations" -> operations.catalog(str(args, "prefix", ""));
+            case "get_scene_info" -> scene(args);
+            case "execute_operations" -> edit(args.getAsJsonArray("operations"));
+            case "commit" -> {
+                String id = str(args, "preview_id", null);
+                int count = game.run(p -> edits.commit(p, plan, id));
+                overlay = null;
+                plan = null;
+                yield obj(
+                        "committed",
+                        count,
+                        "world_saved",
+                        false,
+                        "note",
+                        "Accepted by server. Normal world saving applies.");
+            }
+            case "undo" -> {
+                String scope = str(args, "scope", "draft");
+                if (scope.equals("world")) {
+                    int count = game.run(edits::undo);
+                    plan = null;
+                    overlay = null;
+                    yield obj("restored", count);
+                }
+                check(scope.equals("draft"), "scope must be draft or world");
+                var prior = drafts.previous();
+                var result = preview(prior);
+                drafts.undo();
+                yield result;
+            }
+            case "look" ->
+                    Views.look(args, latest, () -> !closed && matches(Minecraft.getInstance()));
+            default -> throw new IllegalArgumentException("Unknown tool");
+        };
+    }
+
+    private JsonObject scene(JsonObject args) {
+        JsonObject info =
+                game.run(
+                        p ->
+                                obj(
+                                        "dimension",
+                                        game.dimension(),
+                                        "player",
+                                        xyz(Cells.v(p.position())),
+                                        "look",
+                                        xyz(Cells.v(p.getLookAngle()))));
+        if (drafts.current() != null) info.add("workspace", drafts.current().scene(args));
+        if (plan != null) info.add("preview", summary(plan, latest));
+        return info;
+    }
+
+    private JsonObject edit(JsonArray batch) {
+        check(
+                batch != null && !batch.isEmpty() && batch.size() <= 128,
+                "Expected 1..128 operations");
+        if (batch.size() == 1 && batch.get(0).isJsonObject()) {
+            var item = batch.get(0).getAsJsonObject();
+            String op = str(item, "op", null);
+            if (op.equals("workspace.save") || op.equals("workspace.open")) {
+                String name = str(item, "name", null);
+                check(item.size() == 2, "Expected op and name");
+                game.run(p -> true);
+                if (op.equals("workspace.save")) {
+                    projects.save(name, drafts.current());
+                    return obj("saved", name);
+                }
+                var w = projects.load(name);
+                var result = preview(w);
+                drafts.accept(w);
+                return result;
+            }
+        }
+        V origin = game.run(p -> Cells.v(p.blockPosition().relative(p.getDirection(), 3)));
+        Workspace next = operations.apply(drafts.current(), batch, origin);
+        var result = preview(next);
+        if (!(batch.size() == 1
+                && "workspace.preview"
+                        .equals(batch.get(0).getAsJsonObject().get("op").getAsString())))
+            drafts.accept(next);
+        return result;
+    }
+
+    private JsonObject preview(Workspace w) {
+        if (w == null) {
+            latest = null;
+            overlay = null;
+            plan = null;
+            return obj("workspace", null);
+        }
+        var parts = Partition.compile(w);
+        var next = game.run(player -> edits.preview(player, w.origin, parts));
+        Drawing drawing = new Drawing(w.origin, parts, !next.conflicts().isEmpty());
+        var result = summary(next, drawing);
+        result.add("workspace", w.scene(obj()));
+        plan = next;
+        latest = drawing;
+        overlay = drawing;
+        return result;
+    }
+
+    private JsonObject summary(WorldEdits.Plan p, Drawing drawing) {
+        var pieces = drawing.parts.values();
+        return obj(
+                "preview_id",
+                p.id(),
+                "cells",
+                pieces.size(),
+                "changes",
+                p.after().size(),
+                "full_blocks",
+                pieces.stream().filter(x -> x.mesh() == Mesh.CUBE).count(),
+                "triangles",
+                pieces.stream().mapToInt(x -> x.mesh().triangles().size()).sum(),
+                "conflicts",
+                p.conflicts(),
+                "can_commit",
+                p.conflicts().isEmpty() && !p.after().isEmpty());
     }
 }

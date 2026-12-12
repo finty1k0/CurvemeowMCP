@@ -33,6 +33,21 @@ public final class Operations {
                 "",
                 "Revalidate the current draft and refresh preview.",
                 (w, a) -> {});
+        add(
+                "workspace.save",
+                "name",
+                "Standalone. Save or replace this draft in the current dimension, lowercase project"
+                    + " name.",
+                (w, a) -> {
+                    throw new IllegalArgumentException("Save must be a separate batch");
+                });
+        add(
+                "workspace.open",
+                "name",
+                "Standalone. Load a saved draft without changing the world.",
+                (w, a) -> {
+                    throw new IllegalArgumentException("Open must be a separate batch");
+                });
         VoxelOps.register(this);
         MeshOps.register(this);
     }
