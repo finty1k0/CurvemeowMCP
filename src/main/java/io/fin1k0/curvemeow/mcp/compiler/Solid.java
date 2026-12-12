@@ -52,8 +52,7 @@ final class Solid {
         emit(top);
     }
 
-    Mesh build() {
-        if (skin.isEmpty()) return null;
+    List<Tri> triangles() {
         List<Tri> triangles = new ArrayList<>();
         for (List<V> loop : skin.values()) {
             V first = loop.get(0).minus(block);
@@ -61,7 +60,12 @@ final class Solid {
                 triangles.add(
                         new Tri(first, loop.get(i - 1).minus(block), loop.get(i).minus(block)));
         }
-        var mesh = new Mesh(triangles, true, 0);
+        return triangles;
+    }
+
+    Mesh build() {
+        if (skin.isEmpty()) return null;
+        var mesh = new Mesh(triangles(), true, 0);
         return mesh.triangles().stream()
                         .allMatch(
                                 t -> {

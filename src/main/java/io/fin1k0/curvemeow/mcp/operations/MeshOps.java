@@ -31,6 +31,8 @@ final class MeshOps {
                     m.profile = null;
                     m.selection = null;
                     m.mesh = false;
+                    m.steps.clear();
+                    m.body = null;
                 });
         ops.add(
                 "mesh.select_face_at",
@@ -130,6 +132,9 @@ final class MeshOps {
     private static Model mesh(Workspace w) {
         Model m = w.active();
         check(m.mesh, "Use voxel.to_mesh first");
+        check(
+                m.steps.isEmpty(),
+                "Solid history active. Continue with mesh.cut/add or reset via mesh.to_voxel");
         return m;
     }
 

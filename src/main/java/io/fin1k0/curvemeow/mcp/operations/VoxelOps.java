@@ -114,6 +114,8 @@ final class VoxelOps {
         Model m = w.active();
         V d = vec(a, "offset");
         check(aligned(d, w.grid), "Off-grid offset");
+        m.steps.replaceAll(step -> step.move(d));
+        m.body = null;
         if (m.selection != null) m.selection = shift(m.selection, d);
         if (m.sheet != null) m.sheet = m.sheet.map(p -> p.plus(d));
         if (m.profile != null) {

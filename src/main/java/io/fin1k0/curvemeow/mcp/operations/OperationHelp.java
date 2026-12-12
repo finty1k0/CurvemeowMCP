@@ -24,6 +24,12 @@ final class OperationHelp {
                                 op.equals("workspace.create")
                                         ? new int[] {8, 4, 4}
                                         : new int[] {4, 1, 2};
+                        case "seed" -> new double[] {.125, .125, .125};
+                        case "faces" ->
+                                JsonParser.parseString(
+                                        op.equals("mesh.cut")
+                                                ? "[[[1,0,0],[0,1,0],[0,0,1]]]"
+                                                : "[[[0,0,0],[1,0,0],[0,1,0]],[[0,0,0],[0,1,0],[0,0,1]],[[0,0,0],[0,0,1],[1,0,0]]]");
                         case "point" -> new double[] {2, 1, 1};
                         case "offset" -> new int[] {4, 0, 0};
                         case "offsets" -> new double[] {0, .5, 0};
@@ -37,7 +43,40 @@ final class OperationHelp {
                         default -> throw new IllegalStateException("Undocumented argument " + key);
                     };
             JsonObject schema;
-            if (value.getClass().isArray())
+            if (key.equals("faces")) {
+                var vector =
+                        obj(
+                                "type",
+                                "array",
+                                "minItems",
+                                3,
+                                "maxItems",
+                                3,
+                                "items",
+                                obj("type", "number"));
+                var lengths = new JsonArray();
+                for (int n : new int[] {3, 4, 6, 9})
+                    lengths.add(
+                            obj(
+                                    "type",
+                                    "array",
+                                    "minItems",
+                                    n,
+                                    "maxItems",
+                                    n,
+                                    "items",
+                                    obj("anyOf", List.of(vector, obj("type", "null")))));
+                schema =
+                        obj(
+                                "type",
+                                "array",
+                                "minItems",
+                                1,
+                                "maxItems",
+                                64,
+                                "items",
+                                obj("oneOf", lengths));
+            } else if (value.getClass().isArray())
                 schema =
                         obj(
                                 "type",

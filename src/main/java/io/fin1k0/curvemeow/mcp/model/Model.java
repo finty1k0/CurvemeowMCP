@@ -14,6 +14,9 @@ public final class Model {
     public Profile profile;
     public io.fin1k0.curvemeow.geometry.Face sheet;
 
+    public final List<Step> steps = new ArrayList<>();
+    public transient io.fin1k0.curvemeow.geometry.Body body;
+
     public Model copy() {
         Model result = new Model();
         result.voxels.addAll(voxels);
@@ -22,6 +25,8 @@ public final class Model {
         result.selection = selection;
         result.profile = profile;
         result.sheet = sheet;
+        result.steps.addAll(steps);
+        result.body = body;
         return result;
     }
 

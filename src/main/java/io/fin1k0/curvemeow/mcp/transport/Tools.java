@@ -13,8 +13,9 @@ public final class Tools {
         add("get_addon_status", "Check server and world availability.", true, "");
         add(
                 "get_scene_info",
-                "Read local player, workspace and objects. Use fields=[faces] for selectable"
-                        + " surface ids, fields=[world] for non-air cells inside the workspace.",
+                "Read local player, workspace and objects. Use fields=[faces] for selectable base"
+                        + " face ids or current solid triangles after cut/add, fields=[world] for"
+                        + " non-air cells inside the workspace.",
                 true,
                 "query:string fields:strings limit:integer face_offset:integer");
         add(
@@ -38,8 +39,8 @@ public final class Tools {
         add(
                 "commit",
                 "Apply exactly the previewed cells to the current single-player world. Requires the"
-                    + " latest preview_id. Replaces matching material shapes and their edit"
-                    + " history. Empty draft space is ignored.",
+                        + " latest preview_id. Replaces matching material shapes and their edit"
+                        + " history. Empty draft space is ignored.",
                 false,
                 "preview_id:string!");
         add(
@@ -123,7 +124,7 @@ public final class Tools {
                                     e instanceof JsonPrimitive p && p.isString(),
                                     "Expected string array");
                 }
-                case "integer" -> integer(args, k, 0, 0, 4096);
+                case "integer" -> integer(args, k, 0, 0, 32768);
             }
         }
     }

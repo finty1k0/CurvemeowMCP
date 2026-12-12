@@ -50,6 +50,7 @@ public final class Operations {
                 });
         VoxelOps.register(this);
         MeshOps.register(this);
+        SolidOps.register(this);
     }
 
     public JsonObject catalog(String prefix) {

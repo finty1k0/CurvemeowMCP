@@ -37,18 +37,26 @@ public final class Partition {
                 }
                 continue;
             }
-            Set<V> candidates = new TreeSet<>(m.voxels);
-            if (f != null) {
-                f.validate(w);
-
-                V lo = f.face().lo(), hi = f.face().hi();
-                double extent = Math.ceil(Math.abs(f.depth()) / g) * g;
-                box(
-                        lo.plus(f.positive() ? V.ZERO : along(f.normal(), -extent)),
-                        hi.plus(f.positive() ? along(f.normal(), extent) : V.ZERO),
-                        g,
-                        candidates::add);
+            if (!m.steps.isEmpty()) {
+                var body = Modeling.current(w, m);
+                for (var cell : BodyPartition.split(body).entrySet()) {
+                    V key = cell.getKey();
+                    w.bounds(key, key.plus(V.ONE));
+                    total += cell.getValue().triangles().size();
+                    check(total <= 32768 && out.size() < 128, "Solid budget exceeded");
+                    check(
+                            out.put(
+                                            key,
+                                            new Piece(
+                                                    e.getKey(),
+                                                    m.material,
+                                                    new Form(cell.getValue())))
+                                    == null,
+                            "Objects share block " + key);
+                }
+                continue;
             }
+            Set<V> candidates = candidates(w, m);
             Map<V, List<V>> blocks = new TreeMap<>();
             for (V p : candidates) blocks.computeIfAbsent(p.floor(), k -> new ArrayList<>()).add(p);
             check(blocks.size() + out.size() <= 128, "Maximum 128 candidate blocks");
@@ -81,7 +89,25 @@ public final class Partition {
         return Collections.unmodifiableMap(out);
     }
 
-    private static void voxel(Solid solid, V p, double g, Profile f, boolean occupied) {
+    static Set<V> candidates(Workspace w, Model m) {
+        var f = m.profile;
+        double g = w.grid;
+        Set<V> candidates = new TreeSet<>(m.voxels);
+        if (f != null) {
+            f.validate(w);
+
+            V lo = f.face().lo(), hi = f.face().hi();
+            double extent = Math.ceil(Math.abs(f.depth()) / g) * g;
+            box(
+                    lo.plus(f.positive() ? V.ZERO : along(f.normal(), -extent)),
+                    hi.plus(f.positive() ? along(f.normal(), extent) : V.ZERO),
+                    g,
+                    candidates::add);
+        }
+        return candidates;
+    }
+
+    static void voxel(Solid solid, V p, double g, Profile f, boolean occupied) {
         int a = f == null ? 0 : f.axis(), b = f == null ? 1 : f.normal(), c = 3 - a - b;
         int n = f == null ? 1 : f.slices(g);
         V dx = along(a, g / n), dy = along(b, g), rise = along(c, g);

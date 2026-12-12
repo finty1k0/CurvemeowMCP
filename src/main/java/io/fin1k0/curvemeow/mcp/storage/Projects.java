@@ -36,7 +36,11 @@ public final class Projects {
             Files.createDirectories(dir);
             Path tmp = Files.createTempFile(dir, "cm-", ".tmp");
             try {
-                Files.writeString(tmp, gson.toJson(obj("format", 1, "workspace", w)));
+                String text = gson.toJson(obj("format", 2, "workspace", w));
+                check(
+                        text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 2 << 20,
+                        "Project too large");
+                Files.writeString(tmp, text);
                 Files.move(
                         tmp,
                         dest,
@@ -55,7 +59,9 @@ public final class Projects {
             var src = file(name);
             check(Files.size(src) <= 2 << 20, "Project too large");
             JsonObject doc = JsonParser.parseString(Files.readString(src)).getAsJsonObject();
-            check(doc.get("format").getAsInt() == 1, "Unsupported project version");
+            check(
+                    List.of(1, 2).contains(doc.get("format").getAsInt()),
+                    "Unsupported project version");
             Workspace w = gson.fromJson(doc.get("workspace"), Workspace.class);
             Workspace result = new Workspace(w.origin, w.size, w.grid);
             for (var entry : w.objects.entrySet()) {
@@ -67,10 +73,12 @@ public final class Projects {
             }
             result.validate();
             for (Model m : result.objects.values()) {
+                if (!m.steps.isEmpty())
+                    io.fin1k0.curvemeow.mcp.compiler.Modeling.current(result, m);
                 if (m.selection != null || m.profile != null) {
                     var shell = Facet.shell(m, w.grid);
                     check(
-                            shell.contains(m.selection)
+                            (m.selection == null || shell.contains(m.selection))
                                     && (m.profile == null || shell.contains(m.profile.face())),
                             "Invalid face reference");
                 }

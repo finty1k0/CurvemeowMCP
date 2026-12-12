@@ -94,7 +94,28 @@ public final class Workspace {
                         "size",
                         obj("v", xyz(max(m.voxels).plus(V.ONE.mul(grid)).minus(lo))).get("v"));
             }
-            if (m.mesh
+            data.addProperty("steps", m.steps.size());
+            if (!m.steps.isEmpty()) {
+                var body = io.fin1k0.curvemeow.mcp.compiler.Modeling.current(this, m);
+                data.addProperty("volume", body.volume());
+                data.addProperty("triangles", body.triangles().size());
+                if (args.has("fields")
+                        && args.getAsJsonArray("fields").contains(new JsonPrimitive("faces"))) {
+                    JsonArray faces = new JsonArray();
+                    int offset = integer(args, "face_offset", 0, 0, 32768);
+                    for (int i = offset; i < Math.min(offset + limit, body.triangles().size()); i++)
+                        faces.add(
+                                obj(
+                                        "triangle",
+                                        i,
+                                        "points",
+                                        body.triangles().get(i).points().stream()
+                                                .map(Space::xyz)
+                                                .toList()));
+                    data.add("faces", faces);
+                    data.addProperty("total_faces", body.triangles().size());
+                }
+            } else if (m.mesh
                     && args.has("fields")
                     && args.getAsJsonArray("fields").contains(new JsonPrimitive("faces"))) {
                 var shell = Facet.shell(m, grid);
