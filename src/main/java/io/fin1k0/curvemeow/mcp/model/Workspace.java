@@ -100,7 +100,11 @@ public final class Workspace {
             }
             data.addProperty("steps", m.steps.size());
             if (!m.steps.isEmpty()) {
-                var body = io.fin1k0.curvemeow.mcp.compiler.Modeling.current(this, m);
+                var body = Objects.requireNonNull(m.body);
+                var vertices = body.triangles().stream().flatMap(t -> t.points().stream()).toList();
+                V low = min(vertices);
+                data.add("location", new Gson().toJsonTree(xyz(low)));
+                data.add("size", new Gson().toJsonTree(xyz(max(vertices).minus(low))));
                 data.addProperty("volume", body.volume());
                 data.addProperty("triangles", body.triangles().size());
                 if (args.has("fields")
@@ -124,7 +128,7 @@ public final class Workspace {
                     && args.getAsJsonArray("fields").contains(new JsonPrimitive("faces"))) {
                 var shell = Facet.shell(m, grid);
                 JsonArray faces = new JsonArray();
-                int offset = integer(args, "face_offset", 0, 0, 4096);
+                int offset = integer(args, "face_offset", 0, 0, 32768);
                 for (int i = offset; i < Math.min(offset + limit, shell.size()); i++)
                     faces.add(shell.get(i).info(i));
                 data.add("faces", faces);

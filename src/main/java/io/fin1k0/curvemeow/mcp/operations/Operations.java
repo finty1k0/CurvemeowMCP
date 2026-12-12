@@ -52,12 +52,9 @@ public final class Operations {
                 "workspace.group",
                 "",
                 "Track the entire draft as one group. Recommits remove only listed obsolete"
-                    + " members. Save again after commit.",
+                        + " members. Save again after commit.",
                 (w, a) -> {
-                    if (w.binding == null)
-                        w.binding =
-                                new io.fin1k0.curvemeow.mcp.model.Footprint(
-                                        UUID.randomUUID(), List.of());
+                    if (w.binding == null) w.binding = new Footprint(UUID.randomUUID(), List.of());
                     w.grouped = true;
                 });
         add(

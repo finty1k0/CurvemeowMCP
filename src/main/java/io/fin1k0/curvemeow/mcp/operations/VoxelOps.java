@@ -6,6 +6,7 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.V;
+import io.fin1k0.curvemeow.mcp.compiler.Modeling;
 import io.fin1k0.curvemeow.mcp.model.*;
 
 import java.util.*;
@@ -123,6 +124,7 @@ final class VoxelOps {
             m.profile = new Profile(shift(f.face(), d), f.axis(), f.start(), f.middle(), f.end());
         }
         transform(m, p -> p.plus(d));
+        if (!m.steps.isEmpty()) Modeling.current(w, m);
     }
 
     private static Facet shift(Facet f, V d) {

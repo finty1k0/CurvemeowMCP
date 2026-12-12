@@ -40,7 +40,7 @@ final class SolidOps {
                     List.of(3, 4, 6, 9).contains(nodes.size()),
                     "Expected TRI3, QUAD4, TRI6 or QUAD9");
             List<V> points = new ArrayList<>();
-            for (var p : nodes) points.add(p.isJsonNull() ? null : vec(obj("p", p), "p").snap());
+            for (var p : nodes) points.add(p.isJsonNull() ? null : vector(p, "face node").snap());
             out.add(new Face(points, points.size() > 4 ? 2 : 1));
         }
         return out;

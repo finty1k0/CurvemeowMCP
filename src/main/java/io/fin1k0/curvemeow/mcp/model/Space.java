@@ -15,10 +15,14 @@ public final class Space {
     }
 
     public static V vec(JsonObject a, String key) {
+        return vector(a.get(key), key);
+    }
+
+    public static V vector(JsonElement value, String key) {
         check(
-                a.get(key) instanceof JsonArray && a.getAsJsonArray(key).size() == 3,
+                value instanceof JsonArray && value.getAsJsonArray().size() == 3,
                 "Expected [x,y,z]: " + key);
-        var v = a.getAsJsonArray(key);
+        var v = value.getAsJsonArray();
         return new V(num(v.get(0)), num(v.get(1)), num(v.get(2)));
     }
 

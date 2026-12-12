@@ -14,11 +14,11 @@ public final class Modeling {
         if (m.profile == null && m.voxels.size() * g * g * g == d.x() * d.y() * d.z())
             return Body.box(lo, hi);
         var solid = new Solid(V.ZERO);
-        var cells = Partition.candidates(w, m);
+        var cells = VoxelGeometry.candidates(w, m);
         check(
                 (long) cells.size() * (m.profile == null ? 1 : m.profile.slices(g)) <= 65536,
                 "Too many base prisms");
-        for (V p : cells) Partition.voxel(solid, p, g, m.profile, m.voxels.contains(p));
+        for (V p : cells) VoxelGeometry.voxel(solid, p, g, m.profile, m.voxels.contains(p));
         return new Body(solid.triangles());
     }
 
