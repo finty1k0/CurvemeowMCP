@@ -37,7 +37,7 @@ public final class Operations {
                 "workspace.save",
                 "name",
                 "Standalone. Save or replace this draft in the current dimension, lowercase project"
-                    + " name.",
+                        + " name.",
                 (w, a) -> {
                     throw new IllegalArgumentException("Save must be a separate batch");
                 });
