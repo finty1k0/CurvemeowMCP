@@ -77,12 +77,13 @@ final class Session {
             case "execute_operations" -> edit(args.getAsJsonArray("operations"));
             case "commit" -> {
                 String id = str(args, "preview_id", null);
-                int count = game.run(p -> edits.commit(p, plan, id));
+                var committed = game.run(p -> edits.commit(p, plan, id));
+                drafts.rebind(committed.binding());
                 overlay = null;
                 plan = null;
                 yield obj(
                         "committed",
-                        count,
+                        committed.count(),
                         "world_saved",
                         false,
                         "note",
@@ -91,10 +92,11 @@ final class Session {
             case "undo" -> {
                 String scope = str(args, "scope", "draft");
                 if (scope.equals("world")) {
-                    int count = game.run(edits::undo);
+                    var restored = game.run(edits::undo);
+                    drafts.rebind(restored.binding());
                     plan = null;
                     overlay = null;
-                    yield obj("restored", count);
+                    yield obj("restored", restored.count());
                 }
                 check(scope.equals("draft"), "scope must be draft or world");
                 var prior = drafts.previous();
@@ -169,7 +171,7 @@ final class Session {
             return obj("workspace", null);
         }
         var parts = Partition.compile(w);
-        var next = game.run(player -> edits.preview(player, w.origin, parts));
+        var next = game.run(player -> edits.preview(player, w, parts));
         Drawing drawing = new Drawing(w.origin, parts, !next.conflicts().isEmpty());
         var result = summary(next, drawing);
         result.add("workspace", w.scene(obj()));
@@ -187,7 +189,9 @@ final class Session {
                 "cells",
                 pieces.size(),
                 "changes",
-                p.after().size(),
+                p.batch().after().size(),
+                "remove_world",
+                p.removals().stream().map(io.fin1k0.curvemeow.mcp.model.Space::xyz).toList(),
                 "full_blocks",
                 pieces.stream().filter(x -> x.mesh() == Mesh.CUBE).count(),
                 "triangles",
@@ -195,6 +199,6 @@ final class Session {
                 "conflicts",
                 p.conflicts(),
                 "can_commit",
-                p.conflicts().isEmpty() && !p.after().isEmpty());
+                p.conflicts().isEmpty() && !p.batch().after().isEmpty());
     }
 }

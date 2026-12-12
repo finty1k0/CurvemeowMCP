@@ -13,6 +13,18 @@ public final class Drafts {
         return current;
     }
 
+    // Draft undo restores geometry, never an obsolete world revision from before our own commit.
+    public void rebind(Footprint binding) {
+        if (binding == null) return;
+        for (Workspace w : past) update(w, binding);
+        update(current, binding);
+    }
+
+    private static void update(Workspace w, Footprint binding) {
+        if (w != null && w.binding != null && w.binding.id().equals(binding.id()))
+            w.binding = binding;
+    }
+
     public void accept(Workspace next) {
         past.add(current);
         if (past.size() > 12) past.remove(0);

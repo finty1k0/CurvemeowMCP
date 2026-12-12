@@ -13,6 +13,8 @@ public final class Workspace {
     public final V origin, size;
     public final double grid;
     public String active = "";
+    public Footprint binding;
+    public boolean grouped;
     public final Map<String, Model> objects = new LinkedHashMap<>();
 
     public Workspace(V origin, V size, double grid) {
@@ -32,6 +34,8 @@ public final class Workspace {
     public Workspace copy() {
         Workspace next = new Workspace(origin, size, grid);
         next.active = active;
+        next.binding = binding;
+        next.grouped = grouped;
         objects.forEach((n, o) -> next.objects.put(n, o.copy()));
         return next;
     }
@@ -144,6 +148,10 @@ public final class Workspace {
                 xyz(size),
                 "grid",
                 grid,
+                "group_id",
+                grouped ? binding.id() : null,
+                "tracked_members",
+                binding == null ? 0 : binding.members().size(),
                 "active",
                 active,
                 "objects",

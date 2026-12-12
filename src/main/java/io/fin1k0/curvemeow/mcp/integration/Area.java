@@ -45,6 +45,12 @@ public final class Area {
                                     BuiltInRegistries.BLOCK.getKey(block).toString(),
                                     "allowed",
                                     Cells.allowed(block),
+                                    "group_id",
+                                    Cells.of(level).group(p) == null
+                                            ? null
+                                            : Cells.of(level).group(p).id(),
+                                    "revision",
+                                    Cells.of(level).revision(p),
                                     "modified",
                                     cell != null,
                                     "triangles",

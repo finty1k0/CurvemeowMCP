@@ -48,6 +48,26 @@ public final class Operations {
                 (w, a) -> {
                     throw new IllegalArgumentException("Open must be a separate batch");
                 });
+        add(
+                "workspace.group",
+                "",
+                "Track the entire draft as one group. Recommits remove only listed obsolete"
+                    + " members. Save again after commit.",
+                (w, a) -> {
+                    if (w.binding == null)
+                        w.binding =
+                                new io.fin1k0.curvemeow.mcp.model.Footprint(
+                                        UUID.randomUUID(), List.of());
+                    w.grouped = true;
+                });
+        add(
+                "workspace.ungroup",
+                "",
+                "Detach the unchanged group on commit, preserving every block and shape.",
+                (w, a) -> {
+                    check(w.grouped, "No active group");
+                    w.grouped = false;
+                });
         VoxelOps.register(this);
         MeshOps.register(this);
         SolidOps.register(this);

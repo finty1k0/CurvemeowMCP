@@ -5,184 +5,147 @@ import static io.fin1k0.curvemeow.mcp.Json.*;
 import io.fin1k0.curvemeow.forge.*;
 import io.fin1k0.curvemeow.geometry.*;
 import io.fin1k0.curvemeow.mcp.compiler.Partition.Piece;
-import io.fin1k0.curvemeow.server.WorldSync;
-import io.fin1k0.curvemeow.sync.Wire.Target;
+import io.fin1k0.curvemeow.mcp.model.*;
+import io.fin1k0.curvemeow.server.BatchEdits;
+import io.fin1k0.curvemeow.server.BatchEdits.Snapshot;
+import io.fin1k0.curvemeow.server.BatchEdits.State;
 import io.fin1k0.curvemeow.templates.*;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
-import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.*;
 
-/** Only the integrated server thread reads, validates and publishes block state. */
+/** Convert draft pieces and saved group revisions into a core-owned transaction. */
 public final class WorldEdits {
-    private record State(BlockState block, Design design) {}
-
-    private record Snapshot(State state, Target version) {}
-
     public record Plan(
             String id,
-            Map<BlockPos, Snapshot> before,
-            Map<BlockPos, State> after,
+            BatchEdits.Plan batch,
+            UUID group,
+            List<V> removals,
             List<String> conflicts) {}
 
-    private record History(
-            Map<BlockPos, Snapshot> expected,
-            Map<BlockPos, State> restore,
-            Map<BlockPos, Snapshot> original) {}
+    public record Result(int count, Footprint binding) {}
 
-    private final Deque<History> history = new ArrayDeque<>();
+    private record Binding(UUID id) {}
 
-    private static Snapshot read(ServerPlayer player, BlockPos pos) {
-        ServerLevel level = player.serverLevel();
-        check(
-                level.hasChunkAt(pos)
-                        && level.isInWorldBounds(pos)
-                        && level.getWorldBorder().isWithinBounds(pos),
-                "Unloaded or out of bounds");
-        check(
-                player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) < 144
-                        && level.mayInteract(player, pos),
-                "Restricted or beyond 12 blocks");
-        Target t = Target.at(level, pos);
-        check(t.epoch() != 0, "Chunk is not ready");
-        return new Snapshot(
-                new State(level.getBlockState(pos), WorldQueries.current(level, pos)), t);
-    }
+    private final Deque<Binding> history = new ArrayDeque<>();
+    private final BatchEdits api = new BatchEdits();
 
-    private static void collisions(ServerLevel level, BlockPos pos, State next) {
-        if (next.block.isAir()) return;
-        var hull = Cells.hull(next.design.shape().mesh());
-        for (var entity :
-                level.getEntities(
-                        (net.minecraft.world.entity.Entity) null,
-                        new AABB(pos),
-                        e -> e.isAlive() && !e.isSpectator() && !e.noPhysics)) {
+    private static void previous(
+            ServerPlayer player, Footprint saved, Map<BlockPos, Snapshot> before) {
+        if (saved == null) return;
+        for (var member : saved.members()) {
+            var pos = WorldQueries.pos(member.position());
+            Snapshot snap = BatchEdits.read(player, pos);
+            var g = snap.state().group();
             check(
-                    !hull.overlaps(Cells.box(entity.getBoundingBox()).move(Cells.v(pos).mul(-1))),
-                    "Entity overlap at " + pos.toShortString());
+                    g != null
+                            && g.id().equals(saved.id())
+                            && snap.version().revision() == member.revision()
+                            && snap.version().block().equals(member.block()),
+                    "Group member changed at " + pos.toShortString());
+            before.put(pos, snap);
         }
+        check(
+                BatchEdits.members(player.serverLevel(), saved.id()).equals(before.keySet()),
+                "Group membership changed since project save");
     }
 
-    private static int bytes(Design design) {
-        if (design == Design.CUBE) return 0;
-        return Mpd.template(design, !design.history().isEmpty()).length();
+    private static State target(Piece piece, Mpd.Group group) {
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(piece.material()));
+        check(Cells.allowed(block), "Unsupported material " + piece.material());
+        return new State(
+                block.defaultBlockState(),
+                piece.mesh() == Mesh.CUBE ? Design.CUBE : new Design(piece.form(), List.of()),
+                group);
     }
 
-    public Plan preview(ServerPlayer player, V origin, Map<V, Piece> parts) {
+    public Plan preview(ServerPlayer player, Workspace w, Map<V, Piece> parts) {
         var before = new LinkedHashMap<BlockPos, Snapshot>();
         var after = new LinkedHashMap<BlockPos, State>();
-        List<String> conflicts = new ArrayList<>();
-        int cost = 0;
-        for (var entry : parts.entrySet()) {
-            var pos = WorldQueries.pos(origin.plus(entry.getKey()));
-            Piece piece = entry.getValue();
-            try {
-                var snap = read(player, pos);
-                Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(piece.material()));
-                check(Cells.allowed(b), "Unsupported material " + piece.material());
+        String dim = WorldQueries.dim(player.serverLevel());
+        var conflicts = new ArrayList<String>();
+        var removals = new ArrayList<V>();
+        Footprint saved = w.binding;
+        UUID id = saved == null ? null : saved.id();
+        try {
+            previous(player, saved, before);
+            boolean detach = !w.grouped && !before.isEmpty();
+            Mpd.Group group =
+                    w.grouped && !parts.isEmpty() ? new Mpd.Group(id, parts.size()) : null;
+            Set<V> targets = new TreeSet<>();
+            for (var entry : parts.entrySet()) {
+                var point = w.origin.plus(entry.getKey());
+                targets.add(point);
+                var p = WorldQueries.pos(point);
+                boolean owned = before.containsKey(p);
+                var snap = before.computeIfAbsent(p, k -> BatchEdits.read(player, k));
+                State prior = snap.state();
+                var desired = target(entry.getValue(), group);
+                check(owned || prior.group() == null, "Already grouped at " + p.toShortString());
                 check(
-                        snap.state.block.is(Blocks.AIR) || snap.state.block.is(b),
-                        "Occupied by another material");
-                Design design =
-                        piece.mesh() == Mesh.CUBE
-                                ? Design.CUBE
-                                : new Design(piece.form(), List.of());
-                var state = new State(b.defaultBlockState(), design);
-                before.put(pos, snap);
-                if (state.equals(snap.state)) continue;
-                collisions(player.serverLevel(), pos, state);
-                cost += bytes(design) + bytes(snap.state.design);
-                after.put(pos, state);
-            } catch (IllegalArgumentException e) {
-                conflicts.add(pos.toShortString() + " / " + error(e));
+                        owned
+                                || prior.block().is(Blocks.AIR)
+                                || prior.block().equals(desired.block()),
+                        "Occupied by another material at " + p.toShortString());
+                check(
+                        !detach || owned && prior.grouped(null).equals(desired),
+                        "Ungroup the unchanged draft separately");
+                if (!desired.equals(prior)) after.put(p, desired);
             }
+            if (saved != null) {
+                var obsolete = saved.obsolete(targets);
+                check(!detach || obsolete.isEmpty(), "Ungroup the unchanged draft separately");
+                for (var point : obsolete) {
+                    removals.add(point);
+                    after.put(
+                            WorldQueries.pos(point),
+                            new State(Blocks.AIR.defaultBlockState(), null, null));
+                }
+            }
+            BatchEdits.validate(player, new BatchEdits.Plan(dim, player.getUUID(), before, after));
+        } catch (IllegalArgumentException ex) {
+            conflicts.add(error(ex));
         }
-        if (cost > 8 << 20) conflicts.add("Batch exceeds 8 MiB");
-        return new Plan(UUID.randomUUID().toString(), before, after, List.copyOf(conflicts));
+        return new Plan(
+                UUID.randomUUID().toString(),
+                new BatchEdits.Plan(dim, player.getUUID(), before, after),
+                id,
+                List.copyOf(removals),
+                List.copyOf(conflicts));
     }
 
-    public int commit(ServerPlayer player, Plan plan, String id) {
+    private static Result result(ServerPlayer player, int count, UUID id) {
+        if (id == null) return new Result(count, null);
+        var level = player.serverLevel();
+        var members =
+                WorldStorage.store(level).members(WorldQueries.dim(level), id).entrySet().stream()
+                        .map(
+                                e ->
+                                        new Footprint.Member(
+                                                e.getKey(),
+                                                e.getValue().revision(),
+                                                e.getValue().block()))
+                        .toList();
+        return new Result(count, new Footprint(id, members));
+    }
+
+    public Result commit(ServerPlayer player, Plan plan, String id) {
         check(plan != null && plan.id.equals(id), "Preview expired. Use workspace.preview");
         if (!plan.conflicts.isEmpty())
             throw new IllegalArgumentException("Resolve then refresh: " + plan.conflicts.get(0));
-        check(!plan.after.isEmpty(), "Nothing to change");
-        var saved = apply(player, plan.before, plan.after);
-        history.push(saved);
+        int count = api.commit(player, plan.batch);
+        history.push(new Binding(plan.group));
         if (history.size() > 8) history.removeLast();
-        return saved.expected.size();
+        return result(player, count, plan.group);
     }
 
-    public int undo(ServerPlayer player) {
-        check(!history.isEmpty(), "No world commit in this session");
-        History h = history.peek();
-        var restored = apply(player, h.expected, h.restore);
-        history.pop();
-        // Only rebase an older snapshot if the entire restored state matches.
-        for (var item : restored.expected.entrySet()) {
-            for (History older : history) {
-                Snapshot previous = older.expected.get(item.getKey());
-                if (previous == null) continue;
-                if (previous.equals(h.original.get(item.getKey())))
-                    older.expected.put(item.getKey(), item.getValue());
-                break;
-            }
-        }
-        return restored.expected.size();
-    }
-
-    private static History apply(
-            ServerPlayer player, Map<BlockPos, Snapshot> before, Map<BlockPos, State> after) {
-        ServerLevel level = player.serverLevel();
-        var restore = new LinkedHashMap<BlockPos, State>();
-        before.forEach(
-                (p, s) -> {
-                    check(
-                            read(player, p).equals(s),
-                            "World changed at " + p.toShortString() + ". Refresh preview");
-                    if (!after.containsKey(p)) return;
-                    collisions(level, p, after.get(p));
-                    WorldStorage.store(level).region(WorldStorage.region(level, p));
-                    restore.put(p, s.state);
-                });
-        try {
-            publish(level, after);
-        } catch (RuntimeException failure) {
-            try {
-                publish(level, restore);
-            } catch (RuntimeException rollback) {
-                failure.addSuppressed(rollback);
-            }
-            throw failure;
-        }
-        var expected = new LinkedHashMap<BlockPos, Snapshot>();
-        after.forEach((p, state) -> expected.put(p, new Snapshot(state, Target.at(level, p))));
-        return new History(expected, restore, before);
-    }
-
-    private static void publish(ServerLevel level, Map<BlockPos, State> next) {
-        var updates = new LinkedHashMap<BlockPos, Cells.Cell>();
-        for (var e : next.entrySet()) {
-            BlockPos p = e.getKey();
-            State s = e.getValue();
-            if (!level.getBlockState(p).equals(s.block))
-                check(
-                        level.setBlock(p, s.block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE),
-                        "Could not place " + p);
-            check(level.getBlockState(p).equals(s.block), "Block changed at " + p);
-            updates.put(
-                    p,
-                    s.design.equals(Design.CUBE)
-                            ? null
-                            : new Cells.Cell(
-                                    s.block.getBlock(), s.design, Cells.of(level).revision(p) + 1));
-        }
-        WorldSync.publish(level, updates);
-        next.forEach((p, s) -> level.updateNeighborsAt(p, s.block.getBlock()));
+    public Result undo(ServerPlayer player) {
+        int count = api.undo(player);
+        return result(player, count, history.pop().id);
     }
 }

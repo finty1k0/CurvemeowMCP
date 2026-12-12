@@ -64,6 +64,14 @@ public final class Projects {
                     "Unsupported project version");
             Workspace w = gson.fromJson(doc.get("workspace"), Workspace.class);
             Workspace result = new Workspace(w.origin, w.size, w.grid);
+            result.binding = w.binding;
+            result.grouped = w.grouped;
+            check(!result.grouped || result.binding != null, "Missing group identity");
+            if (w.binding != null)
+                for (var member : w.binding.members()) {
+                    var p = member.position().minus(w.origin);
+                    result.bounds(p, p.plus(io.fin1k0.curvemeow.geometry.V.ONE));
+                }
             for (var entry : w.objects.entrySet()) {
                 var m = entry.getValue().copy();
                 check(

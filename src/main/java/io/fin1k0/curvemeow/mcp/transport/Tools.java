@@ -39,8 +39,8 @@ public final class Tools {
         add(
                 "commit",
                 "Apply exactly the previewed cells to the current single-player world. Requires the"
-                        + " latest preview_id. Replaces matching material shapes and their edit"
-                        + " history. Empty draft space is ignored.",
+                    + " latest preview_id. Replaces matching material shapes and their edit"
+                    + " history. Only grouped edits can remove old cells listed in remove_world.",
                 false,
                 "preview_id:string!");
         add(
