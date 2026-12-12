@@ -44,8 +44,8 @@ public final class Rpc {
                                     obj("tools", obj("listChanged", false)),
                                     "instructions",
                                     "Read get_scene_info and get_operations. Edit a draft, inspect"
-                                        + " look, then commit the exact preview_id only when"
-                                        + " requested.");
+                                            + " look, then commit the exact preview_id only when"
+                                            + " requested.");
                 }
                 case "ping" -> result = obj();
                 case "tools/list" -> result = obj("tools", Tools.list());

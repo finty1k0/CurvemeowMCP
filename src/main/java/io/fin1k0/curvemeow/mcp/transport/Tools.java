@@ -14,7 +14,7 @@ public final class Tools {
         add(
                 "get_scene_info",
                 "Read local player, workspace and objects. Use fields=[faces] for selectable"
-                    + " surface ids.",
+                        + " surface ids.",
                 true,
                 "query:string fields:strings limit:integer");
         add(
@@ -25,19 +25,19 @@ public final class Tools {
         add(
                 "execute_operations",
                 "Apply an ordered batch to a draft only. Start with workspace.create. Returns"
-                    + " preview_id. Block units, Y up. Query get_operations first.",
+                        + " preview_id. Block units, Y up. Query get_operations first.",
                 false,
                 "operations:objects!");
         add(
                 "look",
                 "Return a PNG. viewport captures Minecraft. angles renders the draft from"
-                    + " front/right/top/three_quarter.",
+                        + " front/right/top/three_quarter.",
                 true,
                 "mode:string views:strings shading:string max_size:integer");
         add(
                 "commit",
                 "Apply exactly the previewed cells to the current single-player world. Requires the"
-                    + " latest preview_id.",
+                        + " latest preview_id.",
                 false,
                 "preview_id:string!");
         add(
