@@ -44,7 +44,7 @@ final class MeshOps {
                     check(
                             matches.size() == 1,
                             "Expected one face at point. Select away from edges or use"
-                                + " mesh.select_face");
+                                    + " mesh.select_face");
                     m.selection = matches.get(0);
                 });
         ops.add(
@@ -60,7 +60,7 @@ final class MeshOps {
                 "surface.sheet",
                 "type?",
                 "Replace object output with the selected open QUAD9 or TRI6 (first three corners)"
-                    + " face. Move its nodes with mesh.set_node.",
+                        + " face. Move its nodes with mesh.set_node.",
                 (w, a) -> {
                     Model m = mesh(w);
                     Facet f = selected(w);
@@ -96,13 +96,13 @@ final class MeshOps {
                 "surface.arch",
                 "axis height",
                 "Bend the selected face along tangent X/Y/Z. Signed height along positive"
-                    + " coordinate of face axis. One replaceable profile per object.",
+                        + " coordinate of face axis. One replaceable profile per object.",
                 (w, a) -> profile(w, axis(a, "axis"), 0, num(a.get("height")), 0));
         ops.add(
                 "surface.profile",
                 "axis offsets",
                 "Three signed offsets [start,mid,end] along world face axis. Quadratic or linear"
-                    + " wedge. Replaces previous profile.",
+                        + " wedge. Replaces previous profile.",
                 (w, a) -> {
                     V v = vec(a, "offsets");
                     profile(w, axis(a, "axis"), v.x(), v.y(), v.z());
@@ -120,7 +120,7 @@ final class MeshOps {
                 "mesh.bevel",
                 "axis depth",
                 "Slope selected face from inset at low edge to zero at high edge. Signed depth"
-                    + " chooses edge.",
+                        + " chooses edge.",
                 (w, a) -> {
                     double d = num(a.get("depth")), h = -Math.abs(d) * selected(w).sign();
                     profile(w, axis(a, "axis"), d > 0 ? h : 0, h / 2, d < 0 ? h : 0);
