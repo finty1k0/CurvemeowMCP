@@ -20,6 +20,6 @@ side="BOTH"
 [[dependencies.curvemeow_mcp]]
 modId="curvemeow"
 mandatory=true
-versionRange="[0.3.0,0.4)"
+versionRange="[0.4.0,0.5)"
 ordering="AFTER"
 side="BOTH"
