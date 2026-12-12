@@ -26,7 +26,7 @@ public final class Operations {
                 "workspace.create",
                 "origin? size grid?",
                 "New draft. Integer world origin defaults near player. Integer block size. Grid 1,"
-                    + " 0.5 (default) or 0.25.",
+                        + " 0.5 (default) or 0.25.",
                 null);
         add(
                 "workspace.preview",
@@ -34,6 +34,7 @@ public final class Operations {
                 "Revalidate the current draft and refresh preview.",
                 (w, a) -> {});
         VoxelOps.register(this);
+        MeshOps.register(this);
     }
 
     public JsonObject catalog(String prefix) {
@@ -46,7 +47,7 @@ public final class Operations {
         return obj(
                 "units",
                 "Block units, Y up, vectors [x,y,z]. ? optional. Ops use active object. Batch is"
-                    + " atomic.",
+                        + " atomic.",
                 "operations",
                 out);
     }

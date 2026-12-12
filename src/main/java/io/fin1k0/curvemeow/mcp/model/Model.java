@@ -10,12 +10,18 @@ public final class Model {
     public final Set<V> voxels = new TreeSet<>();
     public String material = "minecraft:stone";
     public boolean mesh;
+    public Facet selection;
+    public Profile profile;
+    public io.fin1k0.curvemeow.geometry.Face sheet;
 
     public Model copy() {
         Model result = new Model();
         result.voxels.addAll(voxels);
         result.material = material;
         result.mesh = mesh;
+        result.selection = selection;
+        result.profile = profile;
+        result.sheet = sheet;
         return result;
     }
 

@@ -94,6 +94,25 @@ public final class Workspace {
                         "size",
                         obj("v", xyz(max(m.voxels).plus(V.ONE.mul(grid)).minus(lo))).get("v"));
             }
+            if (m.mesh
+                    && args.has("fields")
+                    && args.getAsJsonArray("fields").contains(new JsonPrimitive("faces"))) {
+                var shell = Facet.shell(m, grid);
+                JsonArray faces = new JsonArray();
+                for (int i = 0; i < Math.min(limit, shell.size()); i++)
+                    faces.add(shell.get(i).info(i));
+                data.add("faces", faces);
+                data.addProperty("total_faces", shell.size());
+            }
+            if (m.selection != null)
+                data.add("selected", m.selection.info(Facet.shell(m, grid).indexOf(m.selection)));
+            if (m.profile != null) data.add("profile", new Gson().toJsonTree(m.profile));
+            if (m.sheet != null) {
+                var nodes = new JsonArray();
+                for (int i = 0; i < m.sheet.nodes().size(); i++)
+                    nodes.add(new Gson().toJsonTree(xyz(m.sheet.point(i))));
+                data.add("sheet_nodes", nodes);
+            }
             items.add(data);
         }
         return obj(
