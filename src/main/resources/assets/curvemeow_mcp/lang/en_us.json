@@ -1,0 +1,6 @@
+{
+  "curvemeow_mcp.on": "CurveMeowMCP active at http://127.0.0.1:%s/mcp · Bearer token in config/curvemeow_mcp.token · /cmcp stop",
+  "curvemeow_mcp.off": "CurveMeowMCP stopped · /cmcp start [port]",
+  "curvemeow_mcp.requires": "Open a private single-player world in Creative mode.",
+  "curvemeow_mcp.error": "CurveMeowMCP failed to start · %s"
+}

@@ -1,0 +1,6 @@
+{
+  "curvemeow_mcp.on": "CurveMeowMCP 已开启 http://127.0.0.1:%s/mcp · 令牌位于 config/curvemeow_mcp.token · /cmcp stop 关闭",
+  "curvemeow_mcp.off": "CurveMeowMCP 已关闭 · /cmcp start [端口] 开启",
+  "curvemeow_mcp.requires": "请进入未开放局域网的单人创造世界。",
+  "curvemeow_mcp.error": "CurveMeowMCP 启动失败 · %s"
+}
