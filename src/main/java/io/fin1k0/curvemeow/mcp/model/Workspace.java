@@ -99,7 +99,8 @@ public final class Workspace {
                     && args.getAsJsonArray("fields").contains(new JsonPrimitive("faces"))) {
                 var shell = Facet.shell(m, grid);
                 JsonArray faces = new JsonArray();
-                for (int i = 0; i < Math.min(limit, shell.size()); i++)
+                int offset = integer(args, "face_offset", 0, 0, 4096);
+                for (int i = offset; i < Math.min(offset + limit, shell.size()); i++)
                     faces.add(shell.get(i).info(i));
                 data.add("faces", faces);
                 data.addProperty("total_faces", shell.size());

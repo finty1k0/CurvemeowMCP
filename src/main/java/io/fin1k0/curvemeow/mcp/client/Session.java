@@ -119,7 +119,13 @@ final class Session {
                                         xyz(Cells.v(p.position())),
                                         "look",
                                         xyz(Cells.v(p.getLookAngle()))));
-        if (drafts.current() != null) info.add("workspace", drafts.current().scene(args));
+        Workspace w = drafts.current();
+        if (w != null) {
+            info.add("workspace", w.scene(args));
+            if (args.has("fields")
+                    && args.getAsJsonArray("fields").contains(new JsonPrimitive("world")))
+                info.add("world", game.run(p -> Area.read(p, w.origin, w.size)));
+        }
         if (plan != null) info.add("preview", summary(plan, latest));
         return info;
     }

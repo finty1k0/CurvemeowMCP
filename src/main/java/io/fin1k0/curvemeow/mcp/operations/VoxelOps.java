@@ -42,7 +42,7 @@ final class VoxelOps {
         ops.add(
                 "object.duplicate",
                 "name offset",
-                "Duplicate voxel object at relative offset.",
+                "Duplicate object at relative offset.",
                 (w, a) -> {
                     w.add(str(a, "name", null), w.active().copy());
                     move(w, a);
@@ -50,7 +50,7 @@ final class VoxelOps {
         ops.add(
                 "object.move",
                 "offset",
-                "Translate voxel object by a grid-aligned vector.",
+                "Translate object by a grid-aligned vector.",
                 VoxelOps::move);
         ops.add(
                 "object.mirror",
@@ -112,9 +112,19 @@ final class VoxelOps {
 
     private static void move(Workspace w, JsonObject a) {
         Model m = w.active();
-        m.editable();
         V d = vec(a, "offset");
+        check(aligned(d, w.grid), "Off-grid offset");
+        if (m.selection != null) m.selection = shift(m.selection, d);
+        if (m.sheet != null) m.sheet = m.sheet.map(p -> p.plus(d));
+        if (m.profile != null) {
+            Profile f = m.profile;
+            m.profile = new Profile(shift(f.face(), d), f.axis(), f.start(), f.middle(), f.end());
+        }
         transform(m, p -> p.plus(d));
+    }
+
+    private static Facet shift(Facet f, V d) {
+        return new Facet(f.axis(), f.sign(), f.lo().plus(d), f.hi().plus(d));
     }
 
     private static void transform(Model m, java.util.function.UnaryOperator<V> op) {

@@ -57,7 +57,7 @@ public final class Operations {
         specs.forEach(
                 (k, v) -> {
                     if (k.startsWith(prefix))
-                        out.add(k, obj("args", v.args, "description", v.description));
+                        out.add(k, OperationHelp.describe(k, v.args, v.description));
                 });
         return obj(
                 "units",

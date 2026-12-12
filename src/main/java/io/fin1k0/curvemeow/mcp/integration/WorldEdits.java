@@ -94,10 +94,10 @@ public final class WorldEdits {
                                 ? Design.CUBE
                                 : new Design(piece.form(), List.of());
                 var state = new State(b.defaultBlockState(), design);
+                before.put(pos, snap);
                 if (state.equals(snap.state)) continue;
                 collisions(player.serverLevel(), pos, state);
                 cost += bytes(design) + bytes(snap.state.design);
-                before.put(pos, snap);
                 after.put(pos, state);
             } catch (IllegalArgumentException e) {
                 conflicts.add(pos.toShortString() + " / " + error(e));
@@ -145,6 +145,7 @@ public final class WorldEdits {
                     check(
                             read(player, p).equals(s),
                             "World changed at " + p.toShortString() + ". Refresh preview");
+                    if (!after.containsKey(p)) return;
                     collisions(level, p, after.get(p));
                     WorldStorage.store(level).region(WorldStorage.region(level, p));
                     restore.put(p, s.state);

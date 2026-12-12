@@ -14,9 +14,9 @@ public final class Tools {
         add(
                 "get_scene_info",
                 "Read local player, workspace and objects. Use fields=[faces] for selectable"
-                        + " surface ids.",
+                        + " surface ids, fields=[world] for non-air cells inside the workspace.",
                 true,
-                "query:string fields:strings limit:integer");
+                "query:string fields:strings limit:integer face_offset:integer");
         add(
                 "get_operations",
                 "List modeling operations and arguments. Filter by prefix such as voxel.",
@@ -31,13 +31,15 @@ public final class Tools {
         add(
                 "look",
                 "Return a PNG. viewport captures Minecraft. angles renders the draft from"
-                        + " front/right/top/three_quarter.",
+                    + " front/right/top/three_quarter. angles supports shading material, solid or"
+                    + " wireframe.",
                 true,
                 "mode:string views:strings shading:string max_size:integer");
         add(
                 "commit",
                 "Apply exactly the previewed cells to the current single-player world. Requires the"
-                        + " latest preview_id.",
+                    + " latest preview_id. Replaces matching material shapes and their edit"
+                    + " history. Empty draft space is ignored.",
                 false,
                 "preview_id:string!");
         add(
@@ -121,7 +123,7 @@ public final class Tools {
                                     e instanceof JsonPrimitive p && p.isString(),
                                     "Expected string array");
                 }
-                case "integer" -> integer(args, k, 0, 1, 4096);
+                case "integer" -> integer(args, k, 0, 0, 4096);
             }
         }
     }
