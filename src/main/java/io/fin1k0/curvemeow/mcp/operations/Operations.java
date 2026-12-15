@@ -54,16 +54,14 @@ public final class Operations {
                 "Track the entire draft as one group. Recommits remove only listed obsolete"
                         + " members. Save again after commit.",
                 (w, a) -> {
-                    if (w.binding == null) w.binding = new Footprint(UUID.randomUUID(), List.of());
-                    w.grouped = true;
+                    w.group();
                 });
         add(
                 "workspace.ungroup",
                 "",
                 "Detach the unchanged group on commit, preserving every block and shape.",
                 (w, a) -> {
-                    check(w.grouped, "No active group");
-                    w.grouped = false;
+                    w.ungroup();
                 });
         VoxelOps.register(this);
         MeshOps.register(this);

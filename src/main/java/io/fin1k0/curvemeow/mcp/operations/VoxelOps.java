@@ -6,10 +6,7 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.V;
-import io.fin1k0.curvemeow.mcp.compiler.Solids;
 import io.fin1k0.curvemeow.mcp.model.*;
-import io.fin1k0.curvemeow.modeling.Facet;
-import io.fin1k0.curvemeow.modeling.Profile;
 
 import java.util.*;
 
@@ -30,17 +27,14 @@ final class VoxelOps {
                 "name",
                 "Activate an existing object.",
                 (w, a) -> {
-                    w.active = str(a, "name", null);
-                    w.active();
+                    w.select(str(a, "name", null));
                 });
         ops.add(
                 "object.delete",
                 "",
                 "Delete active object from draft.",
                 (w, a) -> {
-                    w.active();
-                    w.objects.remove(w.active);
-                    w.active = w.objects.keySet().stream().findFirst().orElse("");
+                    w.deleteActive();
                 });
         ops.add(
                 "object.duplicate",
@@ -61,10 +55,10 @@ final class VoxelOps {
                 "Reflect voxel object in its bounding box. Axis X, Y or Z.",
                 (w, a) -> {
                     Model m = w.active();
-                    m.editable();
+
                     int axis = axis(a, "axis");
-                    double sum = min(m.voxels).get(axis) + max(m.voxels).get(axis);
-                    transform(m, p -> put(p, axis, sum - p.get(axis)));
+                    double sum = min(m.voxels()).get(axis) + max(m.voxels()).get(axis);
+                    m.transform(p -> put(p, axis, sum - p.get(axis)));
                 });
         ops.add(
                 "object.rotate",
@@ -72,11 +66,10 @@ final class VoxelOps {
                 "Rotate voxel object +90 degrees around axis, keeping its minimum corner.",
                 (w, a) -> {
                     Model m = w.active();
-                    m.editable();
+
                     int axis = axis(a, "axis"), u = (axis + 1) % 3, v = (axis + 2) % 3;
-                    V lo = min(m.voxels), hi = max(m.voxels);
-                    transform(
-                            m,
+                    V lo = min(m.voxels()), hi = max(m.voxels());
+                    m.transform(
                             p ->
                                     put(
                                             put(p, u, lo.get(u) + hi.get(v) - p.get(v)),
@@ -88,54 +81,23 @@ final class VoxelOps {
                 "block",
                 "Set object material, e.g. minecraft:stone or minecraft:oak_planks.",
                 (w, a) -> {
-                    String id = str(a, "block", null);
-                    check(id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"), "Use namespace:block");
-                    w.active().material = id;
+                    w.active().assign(str(a, "block", null));
                 });
     }
 
     private static void boxEdit(Workspace w, JsonObject a, boolean add) {
-        String name = str(a, "name", w.active.isEmpty() ? "Body" : w.active);
-        if (add && !w.objects.containsKey(name)) w.add(name, new Model());
-        w.active = name;
+        String name = str(a, "name", w.activeName().isEmpty() ? "Body" : w.activeName());
+        if (add && !w.objects().containsKey(name)) w.add(name, new Model());
+        w.select(name);
         Model m = w.active();
-        m.editable();
+
         V lo = vec(a, "location"), hi = lo.plus(vec(a, "size"));
         w.bounds(lo, hi);
-        box(
-                lo,
-                hi,
-                w.grid,
-                p -> {
-                    if (add) m.voxels.add(p);
-                    else m.voxels.remove(p);
-                });
-        check(!m.voxels.isEmpty(), "Use object.delete to remove an entire object");
+        box(lo, hi, w.grid, p -> m.voxel(p, add));
+        check(!m.voxels().isEmpty(), "Use object.delete to remove an entire object");
     }
 
     private static void move(Workspace w, JsonObject a) {
-        Model m = w.active();
-        V d = vec(a, "offset");
-        check(aligned(d, w.grid), "Off-grid offset");
-        m.steps.replaceAll(step -> step.move(d));
-        m.body = null;
-        if (m.selection != null) m.selection = shift(m.selection, d);
-        if (m.sheet != null) m.sheet = m.sheet.map(p -> p.plus(d));
-        if (m.profile != null) {
-            Profile f = m.profile;
-            m.profile = new Profile(shift(f.face(), d), f.axis(), f.start(), f.middle(), f.end());
-        }
-        transform(m, p -> p.plus(d));
-        if (!m.steps.isEmpty()) Solids.current(w, m);
-    }
-
-    private static Facet shift(Facet f, V d) {
-        return new Facet(f.axis(), f.sign(), f.lo().plus(d), f.hi().plus(d));
-    }
-
-    private static void transform(Model m, java.util.function.UnaryOperator<V> op) {
-        var updated = m.voxels.stream().map(op).toList();
-        m.voxels.clear();
-        m.voxels.addAll(updated);
+        w.active().move(vec(a, "offset"), w.size, w.grid);
     }
 }

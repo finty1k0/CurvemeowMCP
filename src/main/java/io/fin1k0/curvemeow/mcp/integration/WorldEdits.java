@@ -67,13 +67,13 @@ public final class WorldEdits {
         String dim = WorldQueries.dim(player.serverLevel());
         var conflicts = new ArrayList<String>();
         var removals = new ArrayList<V>();
-        Footprint saved = w.binding;
+        Footprint saved = w.binding();
         UUID id = saved == null ? null : saved.id();
         try {
             previous(player, saved, before);
-            boolean detach = !w.grouped && !before.isEmpty();
+            boolean detach = !w.grouped() && !before.isEmpty();
             Mpd.Group group =
-                    w.grouped && !parts.isEmpty() ? new Mpd.Group(id, parts.size()) : null;
+                    w.grouped() && !parts.isEmpty() ? new Mpd.Group(id, parts.size()) : null;
             Set<V> targets = new TreeSet<>();
             for (var entry : parts.entrySet()) {
                 var point = w.origin.plus(entry.getKey());

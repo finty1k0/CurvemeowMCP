@@ -112,82 +112,67 @@ record ProjectData(
             List<Edit> steps) {
         static ObjectData of(Model m) {
             return new ObjectData(
-                    m.voxels.stream().map(Point::of).toList(),
-                    m.material,
-                    m.mesh,
-                    Rectangle.of(m.selection),
-                    Shape.of(m.profile),
-                    Patch.of(m.sheet),
-                    m.steps.stream().map(Edit::of).toList());
+                    m.voxels().stream().map(Point::of).toList(),
+                    m.material(),
+                    m.mesh(),
+                    Rectangle.of(m.selection()),
+                    Shape.of(m.profile()),
+                    Patch.of(m.sheet()),
+                    m.steps().stream().map(Edit::of).toList());
         }
 
         Model value(Workspace w) {
             Model m = new Model();
             check(!voxels.isEmpty() && voxels.size() <= 8192, "Corrupt voxel data");
-            for (var p : voxels)
-                check(aligned(p.value(), w.grid) && m.voxels.add(p.value()), "Invalid voxel");
-            if (material != null) m.material = material;
-            m.mesh = mesh;
-            if (selection != null) m.selection = selection.value();
-            if (profile != null) m.profile = profile.value();
-            if (sheet != null) m.sheet = sheet.value();
-            // Version 1 objects predate solid history.
-            if (steps != null) for (Edit e : steps) m.steps.add(e.value());
-            check(
-                    mesh
-                            || selection == null
-                                    && profile == null
-                                    && sheet == null
-                                    && m.steps.isEmpty(),
-                    "Expected mesh mode");
-            check(
-                    sheet == null || profile == null && m.steps.isEmpty(),
-                    "Conflicting surface data");
+            for (var p : voxels) {
+                check(
+                        aligned(p.value(), w.grid) && !m.voxels().contains(p.value()),
+                        "Invalid voxel");
+                m.voxel(p.value(), true);
+            }
+            if (material != null) m.assign(material);
+            if (mesh) m.toMesh();
+            if (selection != null) m.select(selection.value());
+            check(profile == null || sheet == null, "Conflicting surface data");
+            if (profile != null) m.useProfile(profile.value());
+            if (sheet != null) m.useSheet(sheet.value());
             return m;
         }
     }
 
     static ProjectData of(Workspace w) {
         var objects = new LinkedHashMap<String, ObjectData>();
-        w.objects.forEach((key, m) -> objects.put(key, ObjectData.of(m)));
+        w.objects().forEach((key, m) -> objects.put(key, ObjectData.of(m)));
         return new ProjectData(
                 Point.of(w.origin),
                 Point.of(w.size),
                 w.grid,
-                w.active,
-                Binding.of(w.binding),
-                w.grouped,
+                w.activeName(),
+                Binding.of(w.binding()),
+                w.grouped(),
                 objects);
     }
 
     Workspace restore() {
         var w = new Workspace(origin.value(), size.value(), grid);
-        check(!grouped || binding != null, "Missing group identity");
-        w.grouped = grouped;
-        if (binding != null) {
-            w.binding = binding.value();
-            for (var member : w.binding.members()) {
-                V p = member.position().minus(w.origin);
-                w.bounds(p, p.plus(V.ONE));
-            }
-        }
+        w.bind(binding == null ? null : binding.value(), grouped);
         objects.forEach((key, obj) -> w.add(key, obj.value(w)));
         w.validate();
-        for (Model m : w.objects.values()) {
-            if (m.selection != null || m.profile != null) {
-                var shell = Facet.shell(m.voxels, w.grid);
+        for (var entry : objects.entrySet()) {
+            Model m = w.objects().get(entry.getKey());
+            if (m.selection() != null || m.profile() != null) {
+                var shell = Facet.shell(m.voxels(), w.grid);
                 check(
-                        (m.selection == null || shell.contains(m.selection))
-                                && (m.profile == null || shell.contains(m.profile.face())),
+                        (m.selection() == null || shell.contains(m.selection()))
+                                && (m.profile() == null || shell.contains(m.profile().face())),
                         "Invalid face reference");
             }
-            if (m.profile != null) m.profile.validate(w.size, w.grid);
-            if (!m.steps.isEmpty()) io.fin1k0.curvemeow.mcp.compiler.Solids.current(w, m);
+            if (m.profile() != null) m.profile().validate(w.size, w.grid);
+            // Version 1 had no history. Replay only after validating all object bounds.
+            var steps = entry.getValue().steps;
+            if (steps != null) for (Edit edit : steps) m.append(w.size, w.grid, edit.value());
         }
-        if (!objects.isEmpty()) {
-            w.active = active;
-            w.active();
-        }
+        if (!objects.isEmpty()) w.select(active);
         return w;
     }
 }

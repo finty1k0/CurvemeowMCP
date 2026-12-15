@@ -123,7 +123,7 @@ final class Session {
                                         xyz(Coordinates.v(p.getLookAngle()))));
         Workspace w = drafts.current();
         if (w != null) {
-            info.add("workspace", w.scene(args));
+            info.add("workspace", SceneInfo.describe(w, args));
             if (args.has("fields")
                     && args.getAsJsonArray("fields").contains(new JsonPrimitive("world")))
                 info.add("world", game.run(p -> Area.read(p, w.origin, w.size)));
@@ -174,7 +174,7 @@ final class Session {
         var next = game.run(player -> edits.preview(player, w, parts));
         Drawing drawing = new Drawing(w.origin, parts, !next.conflicts().isEmpty());
         var result = summary(next, drawing);
-        result.add("workspace", w.scene(obj()));
+        result.add("workspace", SceneInfo.describe(w, obj()));
         plan = next;
         latest = drawing;
         overlay = drawing;

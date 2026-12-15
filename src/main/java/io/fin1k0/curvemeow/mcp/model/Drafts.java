@@ -21,8 +21,8 @@ public final class Drafts {
     }
 
     private static void update(Workspace w, Footprint binding) {
-        if (w != null && w.binding != null && w.binding.id().equals(binding.id()))
-            w.binding = binding;
+        if (w != null && w.binding() != null && w.binding().id().equals(binding.id()))
+            w.bind(binding, w.grouped());
     }
 
     public void accept(Workspace next) {

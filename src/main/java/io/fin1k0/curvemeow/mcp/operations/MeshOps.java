@@ -20,8 +20,8 @@ final class MeshOps {
                 "Expose the object's merged outer faces.",
                 (w, a) -> {
                     Model m = w.active();
-                    Facet.shell(m.voxels, w.grid);
-                    m.mesh = true;
+                    Facet.shell(m.voxels(), w.grid);
+                    m.toMesh();
                 });
         ops.add(
                 "mesh.to_voxel",
@@ -29,12 +29,7 @@ final class MeshOps {
                 "Discard surface refinement and return to original voxel base.",
                 (w, a) -> {
                     var m = w.active();
-                    m.sheet = null;
-                    m.profile = null;
-                    m.selection = null;
-                    m.mesh = false;
-                    m.steps.clear();
-                    m.body = null;
+                    m.toVoxels();
                 });
         ops.add(
                 "mesh.select_face_at",
@@ -44,14 +39,14 @@ final class MeshOps {
                     V p = vec(a, "point");
                     Model m = mesh(w);
                     var matches =
-                            Facet.shell(m.voxels, w.grid).stream()
+                            Facet.shell(m.voxels(), w.grid).stream()
                                     .filter(f -> f.contains(p))
                                     .toList();
                     check(
                             matches.size() == 1,
                             "Expected one face at point. Select away from edges or use"
                                     + " mesh.select_face");
-                    m.selection = matches.get(0);
+                    m.select(matches.get(0));
                 });
         ops.add(
                 "mesh.select_face",
@@ -59,8 +54,8 @@ final class MeshOps {
                 "Select a base face id from get_scene_info with fields=[faces].",
                 (w, a) -> {
                     Model m = mesh(w);
-                    var faces = Facet.shell(m.voxels, w.grid);
-                    m.selection = faces.get(integer(a, "id", -1, 0, faces.size() - 1));
+                    var faces = Facet.shell(m.voxels(), w.grid);
+                    m.select(faces.get(integer(a, "id", -1, 0, faces.size() - 1)));
                 });
         ops.add(
                 "surface.sheet",
@@ -79,10 +74,9 @@ final class MeshOps {
                                     put(f.lo(), u, f.hi().get(u)),
                                     f.hi(),
                                     put(f.hi(), u, f.lo().get(u)));
-                    m.sheet =
+                    m.useSheet(
                             io.fin1k0.curvemeow.geometry.Face.of(
-                                    pts.subList(0, type.equals("TRI6") ? 3 : 4), true);
-                    m.profile = null;
+                                    pts.subList(0, type.equals("TRI6") ? 3 : 4), true));
                 });
         ops.add(
                 "mesh.set_node",
@@ -90,13 +84,21 @@ final class MeshOps {
                 "Set local sheet corner, edge midpoint or center (QUAD9 index 8). Zero based.",
                 (w, a) -> {
                     Model m = mesh(w);
-                    check(m.sheet != null, "Create surface.sheet first");
+                    check(m.sheet() != null, "Create surface.sheet first");
                     V p = vec(a, "point").snap();
                     check(
                             p.min(V.ZERO).equals(V.ZERO) && p.max(w.size).equals(w.size),
                             "Node outside workspace");
-                    m.sheet =
-                            m.sheet.with(integer(a, "index", -1, 0, m.sheet.nodes().size() - 1), p);
+                    m.useSheet(
+                            m.sheet()
+                                    .with(
+                                            integer(
+                                                    a,
+                                                    "index",
+                                                    -1,
+                                                    0,
+                                                    m.sheet().nodes().size() - 1),
+                                            p));
                 });
         ops.add(
                 "surface.arch",
@@ -135,15 +137,12 @@ final class MeshOps {
 
     private static Model mesh(Workspace w) {
         Model m = w.active();
-        check(m.mesh, "Use voxel.to_mesh first");
-        check(
-                m.steps.isEmpty(),
-                "Solid history active. Continue with mesh.cut/add or reset via mesh.to_voxel");
+        m.requireBaseMesh();
         return m;
     }
 
     private static Facet selected(Workspace w) {
-        Facet f = mesh(w).selection;
+        Facet f = mesh(w).selection();
         check(f != null, "Select a mesh face");
         return f;
     }
@@ -151,7 +150,6 @@ final class MeshOps {
     private static void profile(Workspace w, int axis, double start, double mid, double end) {
         Profile profile = new Profile(selected(w), axis, start, mid, end);
         profile.validate(w.size, w.grid);
-        w.active().profile = profile;
-        w.active().sheet = null;
+        w.active().useProfile(profile);
     }
 }
