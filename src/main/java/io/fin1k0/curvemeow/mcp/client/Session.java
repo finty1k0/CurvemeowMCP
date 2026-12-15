@@ -141,7 +141,7 @@ final class Session {
             String op = str(item, "op", null);
             if (op.equals("workspace.save") || op.equals("workspace.open")) {
                 String name = str(item, "name", null);
-                check(item.size() == 2, "Expected op and name");
+                operations.validate(item);
                 game.run(p -> true);
                 if (op.equals("workspace.save")) {
                     projects.save(name, drafts.current());

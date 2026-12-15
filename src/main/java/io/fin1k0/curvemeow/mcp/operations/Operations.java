@@ -6,19 +6,22 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.V;
+import io.fin1k0.curvemeow.mcp.InputSchema;
 import io.fin1k0.curvemeow.mcp.model.*;
 
 import java.util.*;
 import java.util.function.*;
 
 public final class Operations {
-    private record Spec(
-            String args, String description, BiConsumer<Workspace, JsonObject> action) {}
+    private record Spec(JsonObject entry, BiConsumer<Workspace, JsonObject> action) {}
 
     private final Map<String, Spec> specs = new LinkedHashMap<>();
 
     void add(String op, String args, String doc, BiConsumer<Workspace, JsonObject> action) {
-        if (specs.put(op, new Spec(args, doc, action)) != null) throw new IllegalStateException(op);
+        var entry = OperationHelp.describe(op, args, doc);
+        InputSchema.validate(
+                entry.getAsJsonObject("inputSchema"), entry.getAsJsonObject("example"));
+        if (specs.put(op, new Spec(entry, action)) != null) throw new IllegalStateException(op);
     }
 
     public Operations() {
@@ -72,8 +75,7 @@ public final class Operations {
         JsonObject out = obj();
         specs.forEach(
                 (k, v) -> {
-                    if (k.startsWith(prefix))
-                        out.add(k, OperationHelp.describe(k, v.args, v.description));
+                    if (k.startsWith(prefix)) out.add(k, v.entry.deepCopy());
                 });
         return obj(
                 "units",
@@ -81,6 +83,17 @@ public final class Operations {
                         + " atomic.",
                 "operations",
                 out);
+    }
+
+    private Spec validate(String op, JsonObject a) {
+        Spec spec = specs.get(op);
+        check(spec != null, "Unknown op. See get_operations");
+        InputSchema.validate(spec.entry.getAsJsonObject("inputSchema"), a);
+        return spec;
+    }
+
+    public void validate(JsonObject a) {
+        validate(str(a, "op", null), a);
     }
 
     public Workspace apply(Workspace current, JsonArray batch, V defaultOrigin) {
@@ -94,11 +107,7 @@ public final class Operations {
             try {
                 JsonObject a = item.getAsJsonObject();
                 op = str(a, "op", null);
-                Spec spec = specs.get(op);
-                check(spec != null, "Unknown op. See get_operations");
-                Set<String> keys = new HashSet<>(List.of(spec.args.replace("?", "").split(" ")));
-                keys.add("op");
-                for (String key : a.keySet()) check(keys.contains(key), "Unknown parameter " + key);
+                Spec spec = validate(op, a);
                 if (op.equals("workspace.create")) {
                     check(index == 0, "workspace.create must be first");
                     w =

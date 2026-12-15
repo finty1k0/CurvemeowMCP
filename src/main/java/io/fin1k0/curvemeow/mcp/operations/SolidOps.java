@@ -34,15 +34,10 @@ final class SolidOps {
     }
 
     private static List<Face> faces(JsonObject a) {
-        check(a.get("faces") instanceof JsonArray, "Expected faces array");
         JsonArray rows = a.getAsJsonArray("faces");
-        check(rows.size() > 0 && rows.size() <= 64, "Expected 1..64 faces");
         List<Face> out = new ArrayList<>();
         for (var row : rows) {
             var nodes = row.getAsJsonArray();
-            check(
-                    List.of(3, 4, 6, 9).contains(nodes.size()),
-                    "Expected TRI3, QUAD4, TRI6 or QUAD9");
             List<V> points = new ArrayList<>();
             for (var p : nodes) points.add(p.isJsonNull() ? null : vector(p, "face node").snap());
             out.add(new Face(points, points.size() > 4 ? 2 : 1));

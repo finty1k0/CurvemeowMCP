@@ -1,8 +1,11 @@
 package io.fin1k0.curvemeow.mcp.transport;
 
+import static io.fin1k0.curvemeow.mcp.InputSchema.*;
 import static io.fin1k0.curvemeow.mcp.Json.*;
 
 import com.google.gson.*;
+
+import io.fin1k0.curvemeow.mcp.InputSchema;
 
 import java.util.*;
 
@@ -17,37 +20,37 @@ public final class Tools {
                         + " face ids or current solid triangles after cut/add, fields=[world] for"
                         + " non-air cells inside the workspace.",
                 true,
-                "query:string fields:strings limit:integer face_offset:integer");
+                "query fields limit face_offset");
         add(
                 "get_operations",
                 "List modeling operations and arguments. Filter by prefix such as voxel.",
                 true,
-                "prefix:string");
+                "prefix");
         add(
                 "execute_operations",
                 "Apply an ordered batch to a draft only. Start with workspace.create. Returns"
                         + " preview_id. Block units, Y up. Query get_operations first.",
                 false,
-                "operations:objects!");
+                "operations!");
         add(
                 "look",
                 "Return a PNG. viewport captures Minecraft. angles renders the draft from"
                     + " front/right/top/three_quarter. angles supports shading material, solid or"
                     + " wireframe.",
                 true,
-                "mode:string views:strings shading:string max_size:integer");
+                "mode views shading max_size");
         add(
                 "commit",
                 "Apply exactly the previewed cells to the current single-player world. Requires the"
                     + " latest preview_id. Replaces matching material shapes and their edit"
                     + " history. Only grouped edits can remove old cells listed in remove_world.",
                 false,
-                "preview_id:string!");
+                "preview_id!");
         add(
                 "undo",
                 "Undo latest draft batch or world commit. scope is draft (default) or world.",
                 false,
-                "scope:string");
+                "scope");
     }
 
     private static void add(String name, String description, boolean readOnly, String spec) {
@@ -55,29 +58,33 @@ public final class Tools {
         List<String> required = new ArrayList<>();
         for (String field : spec.split(" ")) {
             if (field.isEmpty()) continue;
-            String[] pair = field.replace("!", "").split(":");
-            if (field.endsWith("!")) required.add(pair[0]);
+            String key = field.replace("!", "");
+            if (field.endsWith("!")) required.add(key);
             props.add(
-                    pair[0],
-                    switch (pair[1]) {
-                        case "objects" ->
-                                obj(
-                                        "type",
-                                        "array",
-                                        "minItems",
+                    key,
+                    switch (key) {
+                        case "operations" ->
+                                array(
                                         1,
-                                        "maxItems",
                                         128,
-                                        "items",
                                         obj(
                                                 "type",
                                                 "object",
                                                 "properties",
-                                                obj("op", obj("type", "string")),
+                                                obj("op", text()),
                                                 "required",
                                                 List.of("op")));
-                        case "strings" -> obj("type", "array", "items", obj("type", "string"));
-                        default -> obj("type", pair[1]);
+                        case "fields" -> array(0, 128, text());
+                        case "views" -> array(1, 4, text("front", "right", "top", "three_quarter"));
+                        case "scope" -> text("draft", "world");
+                        case "mode" -> text("viewport", "angles");
+                        case "shading" -> text("material", "solid", "wireframe");
+                        case "limit" -> range(1, 128);
+                        case "face_offset" -> range(0, 32768);
+                        case "max_size" -> range(128, 1536);
+                        case "preview_id", "query", "prefix" -> text();
+                        default ->
+                                throw new IllegalStateException("Undefined tool argument " + key);
                     });
         }
         ALL.put(
@@ -90,15 +97,7 @@ public final class Tools {
                         "annotations",
                         obj("readOnlyHint", readOnly),
                         "inputSchema",
-                        obj(
-                                "type",
-                                "object",
-                                "properties",
-                                props,
-                                "required",
-                                required,
-                                "additionalProperties",
-                                false)));
+                        object(props, required)));
     }
 
     static Collection<JsonObject> list() {
@@ -107,25 +106,6 @@ public final class Tools {
 
     static void validate(String name, JsonObject args) {
         check(ALL.containsKey(name), "Unknown tool " + name);
-        var schema = ALL.get(name).getAsJsonObject("inputSchema");
-        for (var k : schema.getAsJsonArray("required"))
-            check(args.has(k.getAsString()), "Missing " + k);
-        for (String k : args.keySet()) {
-            var def = schema.getAsJsonObject("properties").getAsJsonObject(k);
-            check(def != null, "Unknown argument " + k);
-            var value = args.get(k);
-            switch (def.get("type").getAsString()) {
-                case "string" -> str(args, k, null);
-                case "array" -> {
-                    check(value.isJsonArray(), "Expected array: " + k);
-                    if (!k.equals("operations"))
-                        for (var e : value.getAsJsonArray())
-                            check(
-                                    e instanceof JsonPrimitive p && p.isString(),
-                                    "Expected string array");
-                }
-                case "integer" -> integer(args, k, 0, 0, 32768);
-            }
-        }
+        InputSchema.validate(ALL.get(name).getAsJsonObject("inputSchema"), args);
     }
 }
