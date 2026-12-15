@@ -4,6 +4,7 @@ import static io.fin1k0.curvemeow.mcp.Json.*;
 import static io.fin1k0.curvemeow.mcp.compiler.VoxelGeometry.*;
 
 import io.fin1k0.curvemeow.geometry.*;
+import io.fin1k0.curvemeow.modeling.BodyPartition;
 import io.fin1k0.curvemeow.mcp.model.*;
 
 import java.util.*;
