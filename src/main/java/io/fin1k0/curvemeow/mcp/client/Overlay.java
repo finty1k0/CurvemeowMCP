@@ -3,7 +3,7 @@ package io.fin1k0.curvemeow.mcp.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 
-import io.fin1k0.curvemeow.forge.Cells;
+import io.fin1k0.curvemeow.forge.Coordinates;
 import io.fin1k0.curvemeow.geometry.*;
 
 import net.minecraft.client.renderer.GameRenderer;
@@ -16,7 +16,7 @@ final class Overlay {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
                 || drawing == null
                 || drawing.parts().isEmpty()) return;
-        V base = drawing.origin().minus(Cells.v(e.getCamera().getPosition()));
+        V base = drawing.origin().minus(Coordinates.v(e.getCamera().getPosition()));
         Matrix4f pose = e.getPoseStack().last().pose();
         BufferBuilder out = Tesselator.getInstance().getBuilder();
         RenderSystem.enableBlend();

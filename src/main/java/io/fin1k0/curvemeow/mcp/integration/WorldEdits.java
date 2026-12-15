@@ -30,9 +30,6 @@ public final class WorldEdits {
 
     public record Result(int count, Footprint binding) {}
 
-    private record Binding(UUID id) {}
-
-    private final Deque<Binding> history = new ArrayDeque<>();
     private final BatchEdits api = new BatchEdits();
 
     private static void previous(
@@ -45,8 +42,8 @@ public final class WorldEdits {
             check(
                     g != null
                             && g.id().equals(saved.id())
-                            && snap.version().revision() == member.revision()
-                            && snap.version().block().equals(member.block()),
+                            && snap.stamp().revision() == member.revision()
+                            && snap.stamp().block().equals(member.block()),
                     "Group member changed at " + pos.toShortString());
             before.put(pos, snap);
         }
@@ -57,7 +54,7 @@ public final class WorldEdits {
 
     private static State target(Piece piece, Mpd.Group group) {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(piece.material()));
-        check(Cells.allowed(block), "Unsupported material " + piece.material());
+        check(Materials.allowed(block), "Unsupported material " + piece.material());
         return new State(
                 block.defaultBlockState(),
                 piece.mesh() == Mesh.CUBE ? Design.CUBE : new Design(piece.form(), List.of()),
@@ -119,33 +116,26 @@ public final class WorldEdits {
                 List.copyOf(conflicts));
     }
 
-    private static Result result(ServerPlayer player, int count, UUID id) {
-        if (id == null) return new Result(count, null);
-        var level = player.serverLevel();
+    private static Result result(BatchEdits.Result result) {
+        if (result.group() == null) return new Result(result.count(), null);
         var members =
-                WorldStorage.store(level).members(WorldQueries.dim(level), id).entrySet().stream()
+                result.members().stream()
                         .map(
-                                e ->
+                                t ->
                                         new Footprint.Member(
-                                                e.getKey(),
-                                                e.getValue().revision(),
-                                                e.getValue().block()))
+                                                Coordinates.v(t.pos()), t.revision(), t.block()))
                         .toList();
-        return new Result(count, new Footprint(id, members));
+        return new Result(result.count(), new Footprint(result.group(), members));
     }
 
     public Result commit(ServerPlayer player, Plan plan, String id) {
         check(plan != null && plan.id.equals(id), "Preview expired. Use workspace.preview");
         if (!plan.conflicts.isEmpty())
             throw new IllegalArgumentException("Resolve then refresh: " + plan.conflicts.get(0));
-        int count = api.commit(player, plan.batch);
-        history.push(new Binding(plan.group));
-        if (history.size() > 8) history.removeLast();
-        return result(player, count, plan.group);
+        return result(api.commitTracked(player, plan.batch, plan.group));
     }
 
     public Result undo(ServerPlayer player) {
-        int count = api.undo(player);
-        return result(player, count, history.pop().id);
+        return result(api.undoTracked(player));
     }
 }

@@ -5,7 +5,7 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 
 import com.google.gson.*;
 
-import io.fin1k0.curvemeow.forge.Cells;
+import io.fin1k0.curvemeow.forge.Coordinates;
 import io.fin1k0.curvemeow.geometry.*;
 import io.fin1k0.curvemeow.mcp.*;
 import io.fin1k0.curvemeow.mcp.compiler.*;
@@ -118,9 +118,9 @@ final class Session {
                                         "dimension",
                                         game.dimension(),
                                         "player",
-                                        xyz(Cells.v(p.position())),
+                                        xyz(Coordinates.v(p.position())),
                                         "look",
-                                        xyz(Cells.v(p.getLookAngle()))));
+                                        xyz(Coordinates.v(p.getLookAngle()))));
         Workspace w = drafts.current();
         if (w != null) {
             info.add("workspace", w.scene(args));
@@ -153,7 +153,7 @@ final class Session {
                 return result;
             }
         }
-        V origin = game.run(p -> Cells.v(p.blockPosition().relative(p.getDirection(), 3)));
+        V origin = game.run(p -> Coordinates.v(p.blockPosition().relative(p.getDirection(), 3)));
         Workspace next = operations.apply(drafts.current(), batch, origin);
         var result = preview(next);
         if (!(batch.size() == 1

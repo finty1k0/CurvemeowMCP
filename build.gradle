@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'io.fin1k0.curvemeow.mcp'
-version = '0.3.0'
+version = '0.3.1'
 base.archivesName = 'curvemeow-mcp'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -19,8 +19,8 @@ dependencies {
 }
 tasks.named('compileJava') {
     doFirst {
-        if (!new File(core, 'io/fin1k0/curvemeow/modeling/Modeling.class').exists())
-            throw new GradleException('Build CurveMeow 0.5.0 in ../0 first, or supply -PcurveClasses=<classes directory>')
+        if (!new File(core, 'io/fin1k0/curvemeow/forge/CellVersion.class').exists())
+            throw new GradleException('Build CurveMeow 0.5.3 in ../0 first, or supply -PcurveClasses=<classes directory>')
     }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

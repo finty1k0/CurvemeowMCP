@@ -44,7 +44,7 @@ public final class Area {
                                     "block",
                                     BuiltInRegistries.BLOCK.getKey(block).toString(),
                                     "allowed",
-                                    Cells.allowed(block),
+                                    Materials.allowed(block),
                                     "group_id",
                                     Cells.of(level).group(p) == null
                                             ? null
