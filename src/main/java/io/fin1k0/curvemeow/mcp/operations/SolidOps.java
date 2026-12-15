@@ -6,8 +6,8 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.*;
-import io.fin1k0.curvemeow.mcp.compiler.Modeling;
-import io.fin1k0.curvemeow.mcp.model.Step;
+import io.fin1k0.curvemeow.mcp.compiler.Solids;
+import io.fin1k0.curvemeow.modeling.Step;
 
 import java.util.*;
 
@@ -25,7 +25,7 @@ final class SolidOps {
                             + " units. Supply 1..64 faces as arrays of 3/4 corners or 6/9 nodes"
                             + " (corners, cyclic edge midpoints, optional quad center). null for"
                             + " automatic non-corners. Rim must meet the old surface.",
-                    (w, a) -> Modeling.append(w, new Step(add, faces(a), vec(a, "seed").snap())));
+                    (w, a) -> Solids.append(w, new Step(add, faces(a), vec(a, "seed").snap())));
         }
     }
 

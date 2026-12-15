@@ -3,6 +3,9 @@ package io.fin1k0.curvemeow.mcp.model;
 import static io.fin1k0.curvemeow.mcp.Json.*;
 
 import io.fin1k0.curvemeow.geometry.V;
+import io.fin1k0.curvemeow.modeling.Facet;
+import io.fin1k0.curvemeow.modeling.Profile;
+import io.fin1k0.curvemeow.modeling.Step;
 
 import java.util.*;
 

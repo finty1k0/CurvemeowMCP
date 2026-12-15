@@ -19,7 +19,7 @@ dependencies {
 }
 tasks.named('compileJava') {
     doFirst {
-        if (!new File(core, 'io/fin1k0/curvemeow/modeling/BodyPartition.class').exists())
+        if (!new File(core, 'io/fin1k0/curvemeow/modeling/Modeling.class').exists())
             throw new GradleException('Build CurveMeow 0.5.0 in ../0 first, or supply -PcurveClasses=<classes directory>')
     }
 }

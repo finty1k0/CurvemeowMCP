@@ -6,6 +6,7 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.V;
+import io.fin1k0.curvemeow.modeling.Facet;
 
 import java.util.*;
 
@@ -73,6 +74,18 @@ public final class Workspace {
         }
     }
 
+    private static JsonObject info(Facet f, int id) {
+        return obj(
+                "id",
+                id,
+                "normal",
+                xyz(along(f.axis(), f.sign())),
+                "min",
+                xyz(f.lo()),
+                "max",
+                xyz(f.hi()));
+    }
+
     public JsonObject scene(JsonObject args) {
         String query = str(args, "query", "").toLowerCase(Locale.ROOT);
         int limit = integer(args, "limit", 20, 1, 128);
@@ -126,16 +139,18 @@ public final class Workspace {
             } else if (m.mesh
                     && args.has("fields")
                     && args.getAsJsonArray("fields").contains(new JsonPrimitive("faces"))) {
-                var shell = Facet.shell(m, grid);
+                var shell = Facet.shell(m.voxels, grid);
                 JsonArray faces = new JsonArray();
                 int offset = integer(args, "face_offset", 0, 0, 32768);
                 for (int i = offset; i < Math.min(offset + limit, shell.size()); i++)
-                    faces.add(shell.get(i).info(i));
+                    faces.add(info(shell.get(i), i));
                 data.add("faces", faces);
                 data.addProperty("total_faces", shell.size());
             }
             if (m.selection != null)
-                data.add("selected", m.selection.info(Facet.shell(m, grid).indexOf(m.selection)));
+                data.add(
+                        "selected",
+                        info(m.selection, Facet.shell(m.voxels, grid).indexOf(m.selection)));
             if (m.profile != null) data.add("profile", new Gson().toJsonTree(m.profile));
             if (m.sheet != null) {
                 var nodes = new JsonArray();

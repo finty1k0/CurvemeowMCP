@@ -7,6 +7,8 @@ import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.V;
 import io.fin1k0.curvemeow.mcp.model.*;
+import io.fin1k0.curvemeow.modeling.Facet;
+import io.fin1k0.curvemeow.modeling.Profile;
 
 import java.util.*;
 
@@ -18,7 +20,7 @@ final class MeshOps {
                 "Expose the object's merged outer faces.",
                 (w, a) -> {
                     Model m = w.active();
-                    Facet.shell(m, w.grid);
+                    Facet.shell(m.voxels, w.grid);
                     m.mesh = true;
                 });
         ops.add(
@@ -42,7 +44,9 @@ final class MeshOps {
                     V p = vec(a, "point");
                     Model m = mesh(w);
                     var matches =
-                            Facet.shell(m, w.grid).stream().filter(f -> f.contains(p)).toList();
+                            Facet.shell(m.voxels, w.grid).stream()
+                                    .filter(f -> f.contains(p))
+                                    .toList();
                     check(
                             matches.size() == 1,
                             "Expected one face at point. Select away from edges or use"
@@ -55,7 +59,7 @@ final class MeshOps {
                 "Select a base face id from get_scene_info with fields=[faces].",
                 (w, a) -> {
                     Model m = mesh(w);
-                    var faces = Facet.shell(m, w.grid);
+                    var faces = Facet.shell(m.voxels, w.grid);
                     m.selection = faces.get(integer(a, "id", -1, 0, faces.size() - 1));
                 });
         ops.add(
@@ -146,7 +150,7 @@ final class MeshOps {
 
     private static void profile(Workspace w, int axis, double start, double mid, double end) {
         Profile profile = new Profile(selected(w), axis, start, mid, end);
-        profile.validate(w);
+        profile.validate(w.size, w.grid);
         w.active().profile = profile;
         w.active().sheet = null;
     }

@@ -6,6 +6,7 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.mcp.model.*;
+import io.fin1k0.curvemeow.modeling.Facet;
 
 import java.io.*;
 import java.nio.file.*;
@@ -81,10 +82,9 @@ public final class Projects {
             }
             result.validate();
             for (Model m : result.objects.values()) {
-                if (!m.steps.isEmpty())
-                    io.fin1k0.curvemeow.mcp.compiler.Modeling.current(result, m);
+                if (!m.steps.isEmpty()) io.fin1k0.curvemeow.mcp.compiler.Solids.current(result, m);
                 if (m.selection != null || m.profile != null) {
-                    var shell = Facet.shell(m, w.grid);
+                    var shell = Facet.shell(m.voxels, w.grid);
                     check(
                             (m.selection == null || shell.contains(m.selection))
                                     && (m.profile == null || shell.contains(m.profile.face())),
