@@ -4,7 +4,7 @@
 
 ## 启用与连接
 
-1. 在客户端 `mods` 放入 `curvemeow-0.5.0.jar` 和 `curvemeow-mcp-0.3.0.jar`。使用 Forge 47，首次体验建议用测试存档。
+1. 在客户端 `mods` 放入 `curvemeow-0.5.1.jar` 和 `curvemeow-mcp-0.3.0.jar`。使用 Forge 47，首次体验建议用测试存档。
 2. 进入未开放局域网的单人创造世界，输入 `/cmcp start`。可用 `/cmcp start 9878` 指定端口，`/cmcp status` 检查，`/cmcp stop` 关闭。切换维度、退出世界、切离创造或开放局域网会关闭服务。退出前保存重要草稿。
 3. 将支持 Streamable HTTP 的 MCP 客户端连接到 `http://127.0.0.1:9877/mcp`，请求头 `Authorization` 的值为 `Bearer ` 加游戏实例 `config/curvemeow_mcp.token` 中的 64 位字符串。只向受信任的客户端提供令牌。关闭后删除该文件，下次启动会生成新令牌。
 4. 让 Agent 调用 `get_addon_status` 和 `get_operations`。保持游戏运行，单人游戏暂停时请先恢复。若切换窗口总会暂停，可在游戏中按 F3+P 切换失焦暂停。
