@@ -6,7 +6,6 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.mcp.model.*;
-import io.fin1k0.curvemeow.modeling.Facet;
 
 import java.io.*;
 import java.nio.file.*;
@@ -37,7 +36,7 @@ public final class Projects {
             Files.createDirectories(dir);
             Path tmp = Files.createTempFile(dir, "cm-", ".tmp");
             try {
-                String text = gson.toJson(obj("format", 2, "workspace", w));
+                String text = gson.toJson(obj("format", 2, "workspace", ProjectData.of(w)));
                 check(
                         text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 2 << 20,
                         "Project too large");
@@ -63,37 +62,9 @@ public final class Projects {
             check(
                     List.of(1, 2).contains(doc.get("format").getAsInt()),
                     "Unsupported project version");
-            Workspace w = gson.fromJson(doc.get("workspace"), Workspace.class);
-            Workspace result = new Workspace(w.origin, w.size, w.grid);
-            result.binding = w.binding;
-            result.grouped = w.grouped;
-            check(!result.grouped || result.binding != null, "Missing group identity");
-            if (w.binding != null)
-                for (var member : w.binding.members()) {
-                    var p = member.position().minus(w.origin);
-                    result.bounds(p, p.plus(io.fin1k0.curvemeow.geometry.V.ONE));
-                }
-            for (var entry : w.objects.entrySet()) {
-                var m = entry.getValue().copy();
-                check(
-                        !m.voxels.isEmpty() && m.voxels.stream().allMatch(p -> aligned(p, w.grid)),
-                        "Corrupt voxel data");
-                result.add(entry.getKey(), m);
-            }
-            result.validate();
-            for (Model m : result.objects.values()) {
-                if (!m.steps.isEmpty()) io.fin1k0.curvemeow.mcp.compiler.Solids.current(result, m);
-                if (m.selection != null || m.profile != null) {
-                    var shell = Facet.shell(m.voxels, w.grid);
-                    check(
-                            (m.selection == null || shell.contains(m.selection))
-                                    && (m.profile == null || shell.contains(m.profile.face())),
-                            "Invalid face reference");
-                }
-            }
-            result.active = w.active;
-            if (!result.objects.isEmpty()) result.active();
-            return result;
+            return gson.fromJson(doc.get("workspace"), ProjectData.class).restore();
+        } catch (JsonParseException | NullPointerException | IllegalStateException ex) {
+            throw new IllegalArgumentException("Corrupt project " + name, ex);
         } catch (IOException ex) {
             throw new IllegalArgumentException("Cannot read project " + name);
         }
