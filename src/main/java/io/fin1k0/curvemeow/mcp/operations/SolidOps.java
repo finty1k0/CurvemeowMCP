@@ -11,7 +11,7 @@ import io.fin1k0.curvemeow.modeling.Step;
 import java.util.*;
 
 final class SolidOps {
-    static void register(Operations ops) {
+    static void register(OperationCatalog ops) {
         for (boolean add : new boolean[] {false, true}) {
             ops.add(
                     add ? "mesh.add" : "mesh.cut",

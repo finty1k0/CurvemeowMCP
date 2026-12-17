@@ -90,21 +90,23 @@ public final class Projection {
         scale = .81 * size / Math.max(.001, Math.max(max.x() - min.x(), max.y() - min.y()));
         pieces.forEach(
                 (offset, piece) -> {
-                    int base =
-                            style.equals("material")
-                                    ? (piece.material().contains("planks") ? 0xe1ae6d : 0xb7c4d1)
-                                    : 0x65dcc3;
-                    for (Tri t : piece.mesh().triangles()) {
+                    for (var part : piece.preview()) {
+                        Tri t = part.back() ? part.triangle().flip() : part.triangle();
                         V n = t.normal();
-                        if (piece.mesh().solid() && n.dot(eye) <= 0) continue;
+                        if ((piece.mesh().solid() || !piece.decals().isEmpty()) && n.dot(eye) <= 0)
+                            continue;
+                        int base =
+                                style.equals("material")
+                                        ? PreviewColor.rgb(
+                                                part.paint() == null
+                                                        ? piece.material()
+                                                        : part.paint().style().material())
+                                        : 0x65dcc3;
                         double k =
                                 .57
                                         + .4 * n.dot(new V(-.32, .81, .49))
                                         + .09 * Math.abs(n.dot(eye));
-                        int color =
-                                ((int) ((base >> 16) * k) << 16)
-                                        | ((int) (((base >> 8) & 255) * k) << 8)
-                                        | (int) ((base & 255) * k);
+                        int color = PreviewColor.shade(base, k);
                         triangle(
                                 pixel(t.a().plus(offset)),
                                 pixel(t.b().plus(offset)),

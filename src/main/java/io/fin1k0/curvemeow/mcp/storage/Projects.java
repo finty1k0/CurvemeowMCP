@@ -1,7 +1,6 @@
 package io.fin1k0.curvemeow.mcp.storage;
 
 import static io.fin1k0.curvemeow.mcp.Json.*;
-import static io.fin1k0.curvemeow.mcp.model.Space.*;
 
 import com.google.gson.*;
 
@@ -9,7 +8,7 @@ import io.fin1k0.curvemeow.mcp.model.*;
 
 import java.io.*;
 import java.nio.file.*;
-import java.util.*;
+import java.util.Base64;
 
 public final class Projects {
     private final Path dir;
@@ -36,7 +35,7 @@ public final class Projects {
             Files.createDirectories(dir);
             Path tmp = Files.createTempFile(dir, "cm-", ".tmp");
             try {
-                String text = gson.toJson(obj("format", 2, "workspace", ProjectData.of(w)));
+                String text = gson.toJson(obj("format", 3, "workspace", ProjectData.of(w)));
                 check(
                         text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 2 << 20,
                         "Project too large");
@@ -59,10 +58,8 @@ public final class Projects {
             var src = file(name);
             check(Files.size(src) <= 2 << 20, "Project too large");
             JsonObject doc = JsonParser.parseString(Files.readString(src)).getAsJsonObject();
-            check(
-                    List.of(1, 2).contains(doc.get("format").getAsInt()),
-                    "Unsupported project version");
-            return gson.fromJson(doc.get("workspace"), ProjectData.class).restore();
+            int format = integer(doc, "format", -1, 1, 3);
+            return gson.fromJson(doc.get("workspace"), ProjectData.class).restore(format);
         } catch (JsonParseException | NullPointerException | IllegalStateException ex) {
             throw new IllegalArgumentException("Corrupt project " + name, ex);
         } catch (IOException ex) {

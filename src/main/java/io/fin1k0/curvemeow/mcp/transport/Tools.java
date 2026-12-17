@@ -18,9 +18,10 @@ public final class Tools {
                 "get_scene_info",
                 "Read local player, workspace and objects. Use fields=[faces] for selectable base"
                         + " face ids or current solid triangles after cut/add, fields=[world] for"
-                        + " non-air cells inside the workspace.",
+                        + " non-air cells inside the workspace. Use fields=[decals] with query and"
+                        + " decal_offset to inspect named strokes.",
                 true,
-                "query fields limit face_offset");
+                "query fields limit face_offset decal_offset");
         add(
                 "get_operations",
                 "List modeling operations and arguments. Filter by prefix such as voxel.",
@@ -29,7 +30,8 @@ public final class Tools {
         add(
                 "execute_operations",
                 "Apply an ordered batch to a draft only. Start with workspace.create. Returns"
-                        + " preview_id. Block units, Y up. Query get_operations first.",
+                    + " preview_id. Use decal.add/update/remove and standalone decal.list. Block"
+                    + " units, Y up. Query get_operations first.",
                 false,
                 "operations!");
         add(
@@ -80,6 +82,7 @@ public final class Tools {
                         case "mode" -> text("viewport", "angles");
                         case "shading" -> text("material", "solid", "wireframe");
                         case "limit" -> range(1, 128);
+                        case "decal_offset" -> range(0, 128);
                         case "face_offset" -> range(0, 32768);
                         case "max_size" -> range(128, 1536);
                         case "preview_id", "query", "prefix" -> text();

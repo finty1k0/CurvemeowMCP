@@ -12,7 +12,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 final class Overlay {
-    static void draw(RenderLevelStageEvent e, Session.Drawing drawing) {
+    static void draw(RenderLevelStageEvent e, Drawing drawing) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
                 || drawing == null
                 || drawing.parts().isEmpty()) return;
@@ -30,7 +30,11 @@ final class Overlay {
                     .forEach(
                             (p, piece) -> {
                                 V at = base.plus(p);
-                                for (Tri t : piece.mesh().triangles()) {
+                                for (var part : piece.preview()) {
+                                    Tri t = part.back() ? part.triangle().flip() : part.triangle();
+                                    if (!piece.decals().isEmpty()
+                                            && !piece.mesh().solid()
+                                            && t.normal().dot(t.a().plus(at)) >= 0) continue;
                                     double shade =
                                             .55
                                                     + .45
@@ -41,10 +45,17 @@ final class Overlay {
                                     int color =
                                             drawing.conflict()
                                                     ? 0x76ff5348
-                                                    : 0x62000000
-                                                            | ((int) (72 * shade) << 16)
-                                                            | ((int) (236 * shade) << 8)
-                                                            | (int) (207 * shade);
+                                                    : part.paint() == null
+                                                            ? 0x62000000
+                                                                    | PreviewColor.shade(
+                                                                            0x48eccf, shade)
+                                                            : 0xd0000000
+                                                                    | PreviewColor.shade(
+                                                                            PreviewColor.rgb(
+                                                                                    part.paint()
+                                                                                            .style()
+                                                                                            .material()),
+                                                                            shade);
                                     vertex(out, pose, t.a().plus(at), color);
                                     vertex(out, pose, t.b().plus(at), color);
                                     vertex(out, pose, t.c().plus(at), color);

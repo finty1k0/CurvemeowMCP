@@ -13,7 +13,7 @@ import io.fin1k0.curvemeow.modeling.Profile;
 import java.util.*;
 
 final class MeshOps {
-    static void register(Operations ops) {
+    static void register(OperationCatalog ops) {
         ops.add(
                 "voxel.to_mesh",
                 "",
@@ -26,7 +26,7 @@ final class MeshOps {
         ops.add(
                 "mesh.to_voxel",
                 "",
-                "Discard surface refinement and return to original voxel base.",
+                "Discard surface refinement and decals and return to original voxel base.",
                 (w, a) -> {
                     var m = w.active();
                     m.toVoxels();

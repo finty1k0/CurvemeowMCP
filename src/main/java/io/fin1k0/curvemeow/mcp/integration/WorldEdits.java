@@ -55,10 +55,7 @@ public final class WorldEdits {
     private static State target(Piece piece, Mpd.Group group) {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(piece.material()));
         check(Materials.allowed(block), "Unsupported material " + piece.material());
-        return new State(
-                block.defaultBlockState(),
-                piece.mesh() == Mesh.CUBE ? Design.CUBE : new Design(piece.form(), List.of()),
-                group);
+        return new State(block.defaultBlockState(), piece.design(), group);
     }
 
     public Plan preview(ServerPlayer player, Workspace w, Map<V, Piece> parts) {

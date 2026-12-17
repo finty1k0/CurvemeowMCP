@@ -30,8 +30,6 @@ final class Session {
     private final WorldEdits edits = new WorldEdits();
     private WorldEdits.Plan plan;
 
-    record Drawing(V origin, Map<V, Partition.Piece> parts, boolean conflict) {}
-
     volatile Drawing overlay;
     private Drawing latest;
     private volatile boolean closed;
@@ -139,6 +137,7 @@ final class Session {
         if (batch.size() == 1 && batch.get(0).isJsonObject()) {
             var item = batch.get(0).getAsJsonObject();
             String op = str(item, "op", null);
+            if (op.equals("decal.list")) return operations.decals(drafts.current(), item);
             if (op.equals("workspace.save") || op.equals("workspace.open")) {
                 String name = str(item, "name", null);
                 operations.validate(item);
@@ -182,7 +181,7 @@ final class Session {
     }
 
     private JsonObject summary(WorldEdits.Plan p, Drawing drawing) {
-        var pieces = drawing.parts.values();
+        var pieces = drawing.parts().values();
         return obj(
                 "preview_id",
                 p.id(),
@@ -194,6 +193,10 @@ final class Session {
                 p.removals().stream().map(io.fin1k0.curvemeow.mcp.model.Space::xyz).toList(),
                 "full_blocks",
                 pieces.stream().filter(x -> x.mesh() == Mesh.CUBE).count(),
+                "decal_placements",
+                pieces.stream().mapToInt(x -> x.decals().size()).sum(),
+                "preview_triangles",
+                pieces.stream().mapToInt(x -> x.preview().size()).sum(),
                 "triangles",
                 pieces.stream().mapToInt(x -> x.mesh().triangles().size()).sum(),
                 "conflicts",

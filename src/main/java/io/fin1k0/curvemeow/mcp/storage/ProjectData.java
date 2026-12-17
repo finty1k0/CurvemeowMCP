@@ -9,7 +9,7 @@ import io.fin1k0.curvemeow.modeling.*;
 
 import java.util.*;
 
-/** Stable wire names of project formats 1 and 2. Only these records are serialized. */
+/** Stable wire names of project formats 1 through 3. Only these records are serialized. */
 record ProjectData(
         Point origin,
         Point size,
@@ -102,6 +102,26 @@ record ProjectData(
         }
     }
 
+    record Paint(String name, Point location, Point normal, String material, List<Point> vertices) {
+        static Paint of(DecalLayer d) {
+            return new Paint(
+                    d.name(),
+                    Point.of(d.location()),
+                    Point.of(d.normal()),
+                    d.material(),
+                    d.vertices().stream().map(Point::of).toList());
+        }
+
+        DecalLayer value() {
+            return new DecalLayer(
+                    name,
+                    location.value(),
+                    normal.value(),
+                    material,
+                    vertices.stream().map(Point::value).toList());
+        }
+    }
+
     record ObjectData(
             List<Point> voxels,
             String material,
@@ -109,7 +129,8 @@ record ProjectData(
             Rectangle selection,
             Shape profile,
             Patch sheet,
-            List<Edit> steps) {
+            List<Edit> steps,
+            List<Paint> decals) {
         static ObjectData of(Model m) {
             return new ObjectData(
                     m.voxels().stream().map(Point::of).toList(),
@@ -118,7 +139,8 @@ record ProjectData(
                     Rectangle.of(m.selection()),
                     Shape.of(m.profile()),
                     Patch.of(m.sheet()),
-                    m.steps().stream().map(Edit::of).toList());
+                    m.steps().stream().map(Edit::of).toList(),
+                    m.decals().isEmpty() ? null : m.decals().stream().map(Paint::of).toList());
         }
 
         Model value(Workspace w) {
@@ -153,7 +175,7 @@ record ProjectData(
                 objects);
     }
 
-    Workspace restore() {
+    Workspace restore(int format) {
         var w = new Workspace(origin.value(), size.value(), grid);
         w.bind(binding == null ? null : binding.value(), grouped);
         objects.forEach((key, obj) -> w.add(key, obj.value(w)));
@@ -170,8 +192,15 @@ record ProjectData(
             if (m.profile() != null) m.profile().validate(w.size, w.grid);
             // Version 1 had no history. Replay only after validating all object bounds.
             var steps = entry.getValue().steps;
+            check(format < 3 || steps != null, "Missing edit history");
             if (steps != null) for (Edit edit : steps) m.append(w.size, w.grid, edit.value());
+            var decals = entry.getValue().decals;
+            if (decals != null) {
+                check(format == 3 && decals.size() <= 128, "Invalid project decal data");
+                for (var d : decals) m.insertDecal(m.decals().size(), d.value());
+            }
         }
+        w.validate();
         if (!objects.isEmpty()) w.select(active);
         return w;
     }

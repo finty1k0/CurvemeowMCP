@@ -2,15 +2,39 @@ package io.fin1k0.curvemeow.mcp.compiler;
 
 import static io.fin1k0.curvemeow.mcp.Json.*;
 
+import io.fin1k0.curvemeow.decoration.*;
 import io.fin1k0.curvemeow.geometry.*;
 import io.fin1k0.curvemeow.mcp.model.*;
 import io.fin1k0.curvemeow.modeling.*;
+import io.fin1k0.curvemeow.templates.Design;
 
 import java.util.*;
 
 /** All grid keys use local block units. Only at the final step are vertices translated to [0,1]. */
 public final class Partition {
-    public record Piece(String object, String material, Form form) {
+    public record Piece(
+            String object,
+            String material,
+            Form form,
+            List<Decal> decals,
+            List<SurfacePartition.Piece> preview) {
+        private static Piece of(String object, String material, Form form, List<Decal> decals) {
+            // Bake once for both preview renderers. Never split polygons on the render thread.
+            var preview =
+                    decals.isEmpty()
+                            ? form.mesh().triangles().stream()
+                                    .map(t -> new SurfacePartition.Piece(t, t, false, null))
+                                    .toList()
+                            : SurfacePartition.bake(form, decals);
+            return new Piece(object, material, form, List.copyOf(decals), preview);
+        }
+
+        public Design design() {
+            return decals.isEmpty() && mesh() == Mesh.CUBE
+                    ? Design.CUBE
+                    : new Design(form, List.of(), decals);
+        }
+
         public Mesh mesh() {
             return form.mesh();
         }
@@ -18,7 +42,7 @@ public final class Partition {
 
     public static Map<V, Piece> compile(Workspace w) {
         Map<V, Piece> out = new TreeMap<>();
-        int total = 0;
+        int total = 0, rendered = 0;
         for (var e : w.objects().entrySet()) {
             Model m = e.getValue();
 
@@ -33,6 +57,7 @@ public final class Partition {
                                 : BodyPartition.split(m.body());
                 meshes.forEach((key, mesh) -> cells.put(key, new Form(mesh)));
             }
+            var layers = DecalCompiler.compile(cells, m.decals());
             for (var part : cells.entrySet()) {
                 V key = part.getKey();
                 w.bounds(key, key.plus(V.ONE));
@@ -40,8 +65,16 @@ public final class Partition {
                 check(
                         total <= 32768 && out.size() < 128,
                         "Batch exceeds 128 blocks or 32768 triangles");
+                var piece =
+                        Piece.of(
+                                e.getKey(),
+                                m.material(),
+                                part.getValue(),
+                                layers.getOrDefault(key, List.of()));
+                rendered += piece.preview().size();
+                check(rendered <= 131072, "Preview exceeds 131072 rendered triangles");
                 check(
-                        out.put(key, new Piece(e.getKey(), m.material(), part.getValue())) == null,
+                        out.put(key, piece) == null,
                         "Objects share block " + key + "; union with box_add on the same object");
             }
         }

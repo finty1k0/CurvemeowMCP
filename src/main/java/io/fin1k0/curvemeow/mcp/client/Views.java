@@ -16,7 +16,7 @@ import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 
 final class Views {
-    static JsonObject look(JsonObject args, Session.Drawing drawing, BooleanSupplier available) {
+    static JsonObject look(JsonObject args, Drawing drawing, BooleanSupplier available) {
         int size = integer(args, "max_size", 768, 128, 1536);
         String mode = str(args, "mode", "viewport");
         try {

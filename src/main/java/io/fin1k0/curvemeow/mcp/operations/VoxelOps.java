@@ -11,7 +11,7 @@ import io.fin1k0.curvemeow.mcp.model.*;
 import java.util.*;
 
 final class VoxelOps {
-    static void register(Operations ops) {
+    static void register(OperationCatalog ops) {
         ops.add(
                 "voxel.box_add",
                 "location size name?",

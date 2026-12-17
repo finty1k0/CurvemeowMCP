@@ -13,6 +13,7 @@ import java.util.function.UnaryOperator;
  */
 public final class Model {
     private final Set<V> voxels = new TreeSet<>();
+    private final List<DecalLayer> decals = new ArrayList<>();
     private final List<Step> steps = new ArrayList<>();
     private String material = "minecraft:stone";
     private boolean mesh;
@@ -27,6 +28,30 @@ public final class Model {
 
     public List<Step> steps() {
         return Collections.unmodifiableList(steps);
+    }
+
+    public List<DecalLayer> decals() {
+        return Collections.unmodifiableList(decals);
+    }
+
+    public int decalIndex(String name) {
+        for (int i = 0; i < decals.size(); i++) if (decals.get(i).name().equals(name)) return i;
+        throw new IllegalArgumentException("No decal named " + name);
+    }
+
+    public void insertDecal(int index, DecalLayer layer) {
+        check(mesh, "Use voxel.to_mesh before adding decals");
+        check(
+                decals.size() < 128 && index >= 0 && index <= decals.size(),
+                "Invalid decal layer or object exceeds 128 decals");
+        check(
+                decals.stream().noneMatch(d -> d.name().equals(layer.name())),
+                "Duplicate decal " + layer.name());
+        decals.add(index, layer);
+    }
+
+    public DecalLayer removeDecal(String name) {
+        return decals.remove(decalIndex(name));
     }
 
     public String material() {
@@ -57,6 +82,7 @@ public final class Model {
         Model m = new Model();
         m.voxels.addAll(voxels);
         m.steps.addAll(steps);
+        m.decals.addAll(decals);
         m.material = material;
         m.mesh = mesh;
         m.selection = selection;
@@ -104,6 +130,7 @@ public final class Model {
         profile = null;
         selection = null;
         steps.clear();
+        decals.clear();
         body = null;
     }
 
@@ -149,6 +176,7 @@ public final class Model {
     public void move(V d, V size, double grid) {
         check(Space.aligned(d, grid), "Off-grid offset");
         steps.replaceAll(step -> step.move(d));
+        decals.replaceAll(layer -> layer.move(d));
         if (selection != null) selection = shift(selection, d);
         if (sheet != null) sheet = sheet.map(p -> p.plus(d));
         if (profile != null) {

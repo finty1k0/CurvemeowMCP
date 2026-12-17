@@ -116,8 +116,11 @@ public final class Workspace {
     }
 
     public void validate() {
-        int total = 0;
+        int total = 0, layers = 0;
         for (var o : objects.values()) {
+            layers += o.decals().size();
+            check(layers <= 512, "512 decal workspace budget exceeded");
+            for (var d : o.decals()) d.validate(size);
             total += o.voxels().size();
             check(total <= 8192, "8192 voxel budget exceeded");
             if (!o.voxels().isEmpty())

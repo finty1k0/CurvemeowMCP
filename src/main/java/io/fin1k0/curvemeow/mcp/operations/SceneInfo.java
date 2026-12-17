@@ -55,6 +55,18 @@ public final class SceneInfo {
                         obj("v", xyz(max(m.voxels()).plus(V.ONE.mul(grid)).minus(lo))).get("v"));
             }
             data.addProperty("steps", m.steps().size());
+            data.addProperty("decal_count", m.decals().size());
+            if (args.has("fields")
+                    && args.getAsJsonArray("fields").contains(new JsonPrimitive("decals")))
+                data.add(
+                        "decals",
+                        DecalOps.describe(
+                                        entry.getKey(),
+                                        m,
+                                        "",
+                                        integer(args, "decal_offset", 0, 0, 128),
+                                        limit)
+                                .get("decals"));
             if (!m.steps().isEmpty()) {
                 var body = Objects.requireNonNull(m.body());
                 var vertices = body.triangles().stream().flatMap(t -> t.points().stream()).toList();

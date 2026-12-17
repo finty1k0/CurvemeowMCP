@@ -51,6 +51,8 @@ public final class Area {
                                             : Cells.of(level).group(p).id(),
                                     "revision",
                                     Cells.of(level).revision(p),
+                                    "decal_count",
+                                    cell == null ? 0 : cell.design().decals().size(),
                                     "modified",
                                     cell != null,
                                     "triangles",

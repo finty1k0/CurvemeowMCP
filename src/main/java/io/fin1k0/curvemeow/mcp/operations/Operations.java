@@ -6,37 +6,24 @@ import static io.fin1k0.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.fin1k0.curvemeow.geometry.V;
-import io.fin1k0.curvemeow.mcp.InputSchema;
 import io.fin1k0.curvemeow.mcp.model.*;
 
-import java.util.*;
-import java.util.function.*;
-
 public final class Operations {
-    private record Spec(JsonObject entry, BiConsumer<Workspace, JsonObject> action) {}
-
-    private final Map<String, Spec> specs = new LinkedHashMap<>();
-
-    void add(String op, String args, String doc, BiConsumer<Workspace, JsonObject> action) {
-        var entry = OperationHelp.describe(op, args, doc);
-        InputSchema.validate(
-                entry.getAsJsonObject("inputSchema"), entry.getAsJsonObject("example"));
-        if (specs.put(op, new Spec(entry, action)) != null) throw new IllegalStateException(op);
-    }
+    private final OperationCatalog catalog = new OperationCatalog();
 
     public Operations() {
-        add(
+        catalog.add(
                 "workspace.create",
                 "origin? size grid?",
                 "New draft. Integer world origin defaults near player. Integer block size. Grid 1,"
                         + " 0.5 (default) or 0.25.",
                 null);
-        add(
+        catalog.add(
                 "workspace.preview",
                 "",
                 "Revalidate the current draft and refresh preview.",
                 (w, a) -> {});
-        add(
+        catalog.add(
                 "workspace.save",
                 "name",
                 "Standalone. Save or replace this draft in the current dimension, lowercase project"
@@ -44,14 +31,14 @@ public final class Operations {
                 (w, a) -> {
                     throw new IllegalArgumentException("Save must be a separate batch");
                 });
-        add(
+        catalog.add(
                 "workspace.open",
                 "name",
                 "Standalone. Load a saved draft without changing the world.",
                 (w, a) -> {
                     throw new IllegalArgumentException("Open must be a separate batch");
                 });
-        add(
+        catalog.add(
                 "workspace.group",
                 "",
                 "Track the entire draft as one group. Recommits remove only listed obsolete"
@@ -59,41 +46,31 @@ public final class Operations {
                 (w, a) -> {
                     w.group();
                 });
-        add(
+        catalog.add(
                 "workspace.ungroup",
                 "",
                 "Detach the unchanged group on commit, preserving every block and shape.",
                 (w, a) -> {
                     w.ungroup();
                 });
-        VoxelOps.register(this);
-        MeshOps.register(this);
-        SolidOps.register(this);
+        VoxelOps.register(catalog);
+        MeshOps.register(catalog);
+        SolidOps.register(catalog);
+        DecalOps.register(catalog);
+    }
+
+    public JsonObject decals(Workspace w, JsonObject args) {
+        check(w != null, "Create a workspace first");
+        catalog.validate("decal.list", args);
+        return DecalOps.list(w, args);
     }
 
     public JsonObject catalog(String prefix) {
-        JsonObject out = obj();
-        specs.forEach(
-                (k, v) -> {
-                    if (k.startsWith(prefix)) out.add(k, v.entry.deepCopy());
-                });
-        return obj(
-                "units",
-                "Block units, Y up, vectors [x,y,z]. ? optional. Ops use active object. Batch is"
-                        + " atomic.",
-                "operations",
-                out);
-    }
-
-    private Spec validate(String op, JsonObject a) {
-        Spec spec = specs.get(op);
-        check(spec != null, "Unknown op. See get_operations");
-        InputSchema.validate(spec.entry.getAsJsonObject("inputSchema"), a);
-        return spec;
+        return catalog.describe(prefix);
     }
 
     public void validate(JsonObject a) {
-        validate(str(a, "op", null), a);
+        catalog.validate(str(a, "op", null), a);
     }
 
     public Workspace apply(Workspace current, JsonArray batch, V defaultOrigin) {
@@ -107,7 +84,7 @@ public final class Operations {
             try {
                 JsonObject a = item.getAsJsonObject();
                 op = str(a, "op", null);
-                Spec spec = validate(op, a);
+                var action = catalog.validate(op, a);
                 if (op.equals("workspace.create")) {
                     check(index == 0, "workspace.create must be first");
                     w =
@@ -117,7 +94,7 @@ public final class Operations {
                                     a.has("grid") ? num(a.get("grid")) : .5);
                 } else {
                     check(w != null, "Create a workspace first");
-                    spec.action.accept(w, a);
+                    action.accept(w, a);
                 }
                 w.validate();
             } catch (RuntimeException e) {
