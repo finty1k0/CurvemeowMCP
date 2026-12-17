@@ -16,7 +16,7 @@ public final class Operations {
                 "workspace.create",
                 "origin? size grid?",
                 "New draft. Integer world origin defaults near player. Integer block size. Grid 1,"
-                        + " 0.5 (default) or 0.25.",
+                        + " 0.5 (default), 0.25, 0.125 or 0.0625.",
                 null);
         catalog.add(
                 "workspace.preview",
@@ -57,6 +57,12 @@ public final class Operations {
         MeshOps.register(catalog);
         SolidOps.register(catalog);
         DecalOps.register(catalog);
+    }
+
+    public JsonObject voxels(Workspace w, JsonObject args) {
+        check(w != null, "Create a workspace first");
+        catalog.validate("voxel.list", args);
+        return VoxelOps.list(w, args);
     }
 
     public JsonObject decals(Workspace w, JsonObject args) {

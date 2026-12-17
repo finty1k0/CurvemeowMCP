@@ -137,6 +137,7 @@ final class Session {
         if (batch.size() == 1 && batch.get(0).isJsonObject()) {
             var item = batch.get(0).getAsJsonObject();
             String op = str(item, "op", null);
+            if (op.equals("voxel.list")) return operations.voxels(drafts.current(), item);
             if (op.equals("decal.list")) return operations.decals(drafts.current(), item);
             if (op.equals("workspace.save") || op.equals("workspace.open")) {
                 String name = str(item, "name", null);

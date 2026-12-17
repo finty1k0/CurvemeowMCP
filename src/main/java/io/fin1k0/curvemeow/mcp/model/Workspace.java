@@ -25,7 +25,9 @@ public final class Workspace {
                         && size.len() <= 32
                         && size.x() * size.y() * size.z() <= 512,
                 "Workspace: 1..512 whole blocks, diagonal <=32");
-        check(grid == 1 || grid == .5 || grid == .25, "grid must be 1, 0.5 or 0.25");
+        check(
+                grid == 1 || grid == .5 || grid == .25 || grid == .125 || grid == .0625,
+                "grid must be 1, 0.5, 0.25, 0.125 or 0.0625");
         this.origin = origin;
         this.size = size;
         this.grid = grid;

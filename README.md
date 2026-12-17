@@ -1,10 +1,10 @@
-# CurveMeowMCP 0.4.0
+# CurveMeowMCP 0.4.1
 
-给 Minecraft Java 1.20.1 的 CurveMeow 添加本机 MCP 建模工具。先用 1、1/2 或 1/4 格的体素搭建，再合并外表面、选面和调曲线。Java 17 直接接收 JSON。运行时无需 Python、Blender 或中间服务。
+给 Minecraft Java 1.20.1 的 CurveMeow 添加本机 MCP 建模工具。先用 1 至 1/16 格的体素搭建，再合并外表面、选面和调曲线。Java 17 直接接收 JSON。运行时无需 Python、Blender 或中间服务。
 
 ## 启用与连接
 
-1. 在客户端 `mods` 放入 `curvemeow-0.5.4.jar` 和 `curvemeow-mcp-0.4.0.jar`。使用 Forge 47，首次体验建议用测试存档。
+1. 在客户端 `mods` 放入 `curvemeow-0.5.5.jar` 和 `curvemeow-mcp-0.4.1.jar`。使用 Forge 47，首次体验建议用测试存档。
 2. 进入未开放局域网的单人创造世界，输入 `/cmcp start`。可用 `/cmcp start 9878` 指定端口，`/cmcp status` 检查，`/cmcp stop` 关闭。切换维度、退出世界、切离创造或开放局域网会关闭服务。退出前保存重要草稿。
 3. 将支持 Streamable HTTP 的 MCP 客户端连接到 `http://127.0.0.1:9877/mcp`，请求头 `Authorization` 的值为 `Bearer ` 加游戏实例 `config/curvemeow_mcp.token` 中的 64 位字符串。只向受信任的客户端提供令牌。关闭后删除该文件，下次启动会生成新令牌。
 4. 让 Agent 调用 `get_addon_status` 和 `get_operations`。保持游戏运行，单人游戏暂停时请先恢复。若切换窗口总会暂停，可在游戏中按 F3+P 切换失焦暂停。
@@ -19,7 +19,7 @@
 |---|---|
 | `get_addon_status` | 版本、维度和工作区状态 |
 | `get_scene_info` | 玩家位置、视线、工作区、对象和预览。可选 `query` 名称过滤，`fields:["faces","world"]` 返回体素外表面编号（连续切补后返回当前三角面）和范围内非空气格、版本与组号。面列表用 `face_offset` 和 `limit` 分页。`fields:["decals"]` 返回对象贴纸，用 `decal_offset` 和 `limit` 分页 |
-| `get_operations` | 31 条指令的参数、说明和示例，可按 `prefix` 过滤，例如 `surface.` |
+| `get_operations` | 34 条指令的参数、说明和示例，可按 `prefix` 过滤，例如 `surface.` |
 | `execute_operations` | 按序执行 1–128 条 JSON 指令。修改副本，成功后切换草稿并自动预览。指令错误返回从 0 开始的索引，几何错误保留前一份草稿。单独调用 `decal.list` 只查询，不改变预览和草稿历史 |
 | `look` | 默认 `viewport` 截取实际画面。用 `mode:"angles"` 看最近一次预览的正交投影，可选 front、back、left、right、top、three_quarter 中 1–4 个 views。shading 支持 solid、wireframe、material（材质示意色）。max_size 128–1536 |
 | `commit` | 传入最新 `preview_id`。预览存在冲突或相关格发生变化时取消整批。分组重编时还会移除预览中明确列出的旧格 |
@@ -34,6 +34,23 @@
 - `voxel.to_mesh` 合并暴露的共面小方片。按 id 或面内部点选面。开始连续切补前，实体可设置一个能替换的基础轮廓，`surface.arch` 和 `surface.profile` 沿面法线所在坐标轴的正方向取正值，比如洞顶正高度向上切入，屋顶正高度向上补料。三个插值点不能使轮廓跨过原平面。`mesh.extrude` 以向外为正，`mesh.bevel` 生成整面斜坡。
 - `surface.sheet` 将对象输出替换为选中矩形的开放 QUAD9，或取前三角点生成 TRI6。`mesh.set_node` 修改节点，先查 `sheet_nodes`。完全落在整数格界的面归正侧格，工作区要留出空间。`mesh.to_voxel` 丢弃精修并返回原体素。
 - 单独发送 `{"operations":[{"op":"workspace.save","name":"bridge"}]}` 保存或覆盖工程。使用 `workspace.open` 和相同的 name 重新预览。名称限定 1–48 个小写字母、数字、下划线或短横线。工程放在存档的 `curvemeow_mcp/<维度编码>/`。提交不会自动保存草稿。
+
+## 细网格体素
+
+```json
+{
+  "operations": [
+    {"op":"workspace.create","size":[2,2,2],"grid":0.0625},
+    {"op":"voxel.add","name":"Tile","locations":[[0,0,0],[0.0625,0,0],[0.125,0,0]]},
+    {"op":"voxel.remove","name":"Tile","location":[0.125,0,0]}
+  ]
+}
+```
+
+- `voxel.add` 和 `voxel.remove` 使用单点 `location` 或批量 `locations`，二选一。名称省略时使用活动对象，添加时可创建新对象。删除最后一个体素会从草稿移除对象。大块填充或挖空沿用 `voxel.box_add` 和 `voxel.box_remove`。
+- 单独发送 `{"operations":[{"op":"voxel.list","name":"Tile","voxel_offset":0,"limit":128}]}` 查询网格、总数和体素坐标。也可向 `get_scene_info` 传 `{"fields":["voxels"]}` 获取 `voxel_locations`。查询针对基础体素，沿 X、Y、Z 字典序分页，不修改预览。
+- 新命令沿用草稿、预览、提交、分组和撤销。仅分组重编可以删除世界旧格。进入网格精修后，要改基础体素需先执行 `mesh.to_voxel`，该操作会清除精修和贴纸。
+- 体素总量仍限 8192。1/16 分辨率下一个实心整格占用 4096 个体素。细网格调用本体 VoxelMesh 合并共面区域。工程继续用 v3，世界数据仍是本体的 Mesh 和 MPD。处理细网格工程需 MCP 0.4.1 及以上。
 
 ## 表面贴纸
 
@@ -66,7 +83,7 @@
 
 范围最多 512 格，空间对角线至多 32 格，32 个对象、8192 个体素、128 个候选方块、32768 个三角形。每格继续遵循本体预算。所有目标格中心离玩家须小于 12 格。新占用的格必须是普通空气或同材质可编辑方块，默认石头，可指定橡木木板和本体白名单材质。已有同材质切补会被成品覆盖并清除切补历史。冲突修复后执行 `workspace.preview` 再提交。
 
-默认不清空空格。组内重编允许改材质。没有贴纸的完整格保留原版模型。带贴纸的区域使用本体 MPD v5，无贴纸区域写 v4。升级前请备份，带贴纸的世界请勿降级。卸下 MCP 后保留 CurveMeow 0.5.4 仍可显示成品。
+默认不清空空格。组内重编允许改材质。没有贴纸的完整格保留原版模型。带贴纸的区域使用本体 MPD v5，无贴纸区域写 v4。升级前请备份，带贴纸的世界请勿降级。卸下 MCP 后保留 CurveMeow 0.5.5 仍可显示成品。
 
 世界写入使用服务端预检、版本复核和失败回退。提交成功表示逻辑服务端已接收，原版区块和本体区域文件仍按各自节奏保存。不能保证突然断电时两个存储完全同时落盘，重要存档请备份。
 

@@ -54,6 +54,16 @@ public final class SceneInfo {
                         "size",
                         obj("v", xyz(max(m.voxels()).plus(V.ONE.mul(grid)).minus(lo))).get("v"));
             }
+            if (args.has("fields")
+                    && args.getAsJsonArray("fields").contains(new JsonPrimitive("voxels")))
+                data.add(
+                        "voxel_locations",
+                        new Gson()
+                                .toJsonTree(
+                                        VoxelOps.locations(
+                                                m,
+                                                integer(args, "voxel_offset", 0, 0, 8192),
+                                                limit)));
             data.addProperty("steps", m.steps().size());
             data.addProperty("decal_count", m.decals().size());
             if (args.has("fields")

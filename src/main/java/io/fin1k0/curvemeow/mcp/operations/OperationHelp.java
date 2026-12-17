@@ -21,6 +21,7 @@ final class OperationHelp {
             props.add(key, param.schema);
             example.add(key, new Gson().toJsonTree(param.example));
         }
+        if (op.equals("voxel.add") || op.equals("voxel.remove")) example.remove("locations");
         if (op.startsWith("decal.")) {
             example.addProperty("name", "stripe");
             example.remove("object");
@@ -39,6 +40,8 @@ final class OperationHelp {
         boolean create = op.equals("workspace.create");
         var vector = array(3, 3, obj("type", create ? "integer" : "number"));
         return switch (key) {
+            case "locations" -> new Parameter(array(1, 8192, vector), List.of(List.of(0, 0, 0)));
+            case "voxel_offset" -> new Parameter(range(0, 8192), 0);
             case "normal" -> new Parameter(vector, new int[] {0, 1, 0});
             case "object" -> new Parameter(text(), "Body");
             case "material" ->
@@ -94,7 +97,9 @@ final class OperationHelp {
             }
             case "id" -> new Parameter(obj("type", "integer", "minimum", 0), 3);
             case "index" -> new Parameter(range(0, 8), 8);
-            case "grid" -> new Parameter(obj("type", "number", "enum", List.of(1, .5, .25)), .5);
+            case "grid" ->
+                    new Parameter(
+                            obj("type", "number", "enum", List.of(1, .5, .25, .125, .0625)), .5);
             case "height", "distance", "depth" -> new Parameter(obj("type", "number"), .5);
             default -> throw new IllegalStateException("Unknown argument " + key);
         };
