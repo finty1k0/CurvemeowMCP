@@ -16,7 +16,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 
-@Mod.EventBusSubscriber(modid = CurveMeowMCP.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CurvemeowMCP.ID, value = Dist.CLIENT)
 public final class LocalServer {
     private static Endpoint endpoint;
     private static Session session;

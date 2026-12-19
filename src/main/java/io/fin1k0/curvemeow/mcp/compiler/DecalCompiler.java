@@ -10,7 +10,7 @@ import java.util.*;
 
 /**
  * Resolve a logical stroke against the current object only. All propagation, polygon validation,
- * clipping and material priority are owned by CurveMeow.
+ * clipping and material priority are owned by Curvemeow.
  */
 final class DecalCompiler {
     // Allow for the approximation error of curved faces sampled on the geometry lattice.

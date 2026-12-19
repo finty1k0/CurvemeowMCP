@@ -4,7 +4,7 @@ import static io.fin1k0.curvemeow.mcp.Json.*;
 
 import com.google.gson.*;
 
-import io.fin1k0.curvemeow.mcp.CurveMeowMCP;
+import io.fin1k0.curvemeow.mcp.CurvemeowMCP;
 
 import java.util.*;
 import java.util.function.BiFunction;
@@ -39,7 +39,7 @@ public final class Rpc {
                                     "protocolVersion",
                                     VERSIONS.contains(v) ? v : VERSIONS.get(0),
                                     "serverInfo",
-                                    obj("name", "CurveMeowMCP", "version", CurveMeowMCP.VERSION),
+                                    obj("name", "CurvemeowMCP", "version", CurvemeowMCP.VERSION),
                                     "capabilities",
                                     obj("tools", obj("listChanged", false)),
                                     "instructions",

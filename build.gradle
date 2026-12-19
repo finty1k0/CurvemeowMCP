@@ -20,7 +20,7 @@ dependencies {
 tasks.named('compileJava') {
     doFirst {
         if (!new File(core, 'io/fin1k0/curvemeow/modeling/VoxelMesh.class').exists())
-            throw new GradleException('Build CurveMeow 0.5.5 in ../0 first, or supply -PcurveClasses=<classes directory>')
+            throw new GradleException('Build Curvemeow 0.5.5 in ../0 first, or supply -PcurveClasses=<classes directory>')
     }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

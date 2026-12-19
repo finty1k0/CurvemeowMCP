@@ -25,7 +25,7 @@ public final class Endpoint implements AutoCloseable {
                     TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(16),
                     r -> {
-                        Thread t = new Thread(r, "CurveMeowMCP");
+                        Thread t = new Thread(r, "CurvemeowMCP");
                         t.setDaemon(true);
                         return t;
                     });

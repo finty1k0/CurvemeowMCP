@@ -6,7 +6,7 @@ import io.fin1k0.curvemeow.geometry.V;
 
 import java.util.*;
 
-/** Persist only the versioned read set. Mesh and membership remain authoritative in CurveMeow. */
+/** Persist only the versioned read set. Mesh and membership remain authoritative in Curvemeow. */
 public record Footprint(UUID id, List<Member> members) {
     public record Member(V position, long revision, String block) {
         public Member {

@@ -5,9 +5,9 @@ license="LGPL-3.0-only"
 [[mods]]
 modId="curvemeow_mcp"
 version="${file.jarVersion}"
-displayName="CurveMeowMCP"
+displayName="CurvemeowMCP"
 authors="fin1k0"
-description="Local MCP tools for voxel and curved mesh editing in CurveMeow."
+description="Local MCP tools for voxel and curved mesh editing in Curvemeow."
 displayTest="IGNORE_ALL_VERSION"
 
 [[dependencies.curvemeow_mcp]]

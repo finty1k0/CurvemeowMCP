@@ -1,7 +1,7 @@
-CurveMeowMCP
+CurvemeowMCP
 SPDX-License-Identifier: LGPL-3.0-only
 
-The original code and assets of CurveMeowMCP are licensed under version 3
+The original code and assets of CurvemeowMCP are licensed under version 3
 of the GNU Lesser General Public License. See LICENSE.txt and the
 incorporated GNU General Public License in licenses/GPL-3.0.txt.
 

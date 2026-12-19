@@ -63,7 +63,7 @@ final class Session {
             case "get_addon_status" ->
                     obj(
                             "version",
-                            CurveMeowMCP.VERSION,
+                            CurvemeowMCP.VERSION,
                             "mode",
                             "private creative",
                             "dimension",
