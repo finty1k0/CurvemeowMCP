@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Minecraft Java 1.20.1 · Forge 47.x · Curvemeow 0.5.5 · Beta 0.4.1 · [LGPL-3.0-only](LICENSE.txt)
+Minecraft Java 1.20.1 · Forge 47.x · Curvemeow 0.5.5 · Beta 0.4.1 · [LGPL-3.0-only](LICENSE.txt) · [Third-party notices](NOTICE.txt)
 
 CurvemeowMCP gives AI clients access to Curvemeow’s modeling tools through the Model Context Protocol (MCP). It currently runs in single-player Creative worlds with LAN sharing turned off.
 

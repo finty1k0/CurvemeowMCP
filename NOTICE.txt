@@ -5,5 +5,25 @@ The original code and assets of CurvemeowMCP are licensed under version 3
 of the GNU Lesser General Public License. See LICENSE.txt and the
 incorporated GNU General Public License in licenses/GPL-3.0.txt.
 
-Third-party components and build tools retain their respective licenses.
-The original Minecraft Forge notices are preserved in licenses/Forge.txt.
+Third-party components
+
+Minecraft is a separate product of Mojang Studios and Microsoft.
+Minecraft Forge 47.x is provided by the game installation. The Forge
+license and notices are reproduced in licenses/Forge.txt.
+https://github.com/MinecraftForge/MinecraftForge
+
+The source distribution includes the Gradle Wrapper (Apache-2.0).
+See licenses/Apache-2.0.txt and the copyright notices in gradlew and
+gradlew.bat. Gradle and ForgeGradle are build tools, not bundled mods.
+https://github.com/gradle/gradle
+https://github.com/MinecraftForge/ForgeGradle
+
+The following libraries are supplied by the game or loader and are
+not embedded in this mod.
+
+JOML (MIT) - https://github.com/JOML-CI/JOML
+
+Curvemeow (LGPL-3.0-only) is a separate mod dependency. The game provides
+Google Gson (Apache-2.0) for JSON and the JDK provides the HTTP server.
+Neither the core mod nor Gson is embedded in this add-on.
+https://github.com/google/gson
