@@ -24,3 +24,9 @@ The world stores the model as individual blocks that can be grouped and edited a
 
 Project files retain the voxels, surfaces, cuts, fills and decals for further editing.\
 Curvemeow handles rendering and collision for models already in the world, so they remain in place after the MCP add-on is removed.
+
+---
+
+This code was written with AI assistance.
+
+**This is a beta release. Use it with caution and back up your Minecraft worlds.**
