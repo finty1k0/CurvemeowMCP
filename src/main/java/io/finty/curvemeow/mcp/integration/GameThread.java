@@ -64,6 +64,7 @@ public final class GameThread {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Session ended");
         } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException failure) throw failure;
             throw new IllegalStateException(e);
         }
     }

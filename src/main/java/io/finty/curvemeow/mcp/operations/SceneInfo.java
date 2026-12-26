@@ -143,6 +143,8 @@ public final class SceneInfo {
             Workspace w, JsonObject a, String game, String forge, String core) {
         var features =
                 obj(
+                        "worldedit",
+                        Tools.worldTool("execute_worldedit"),
                         "voxel_union",
                         true,
                         "quadratic_profile",
@@ -215,9 +217,9 @@ public final class SceneInfo {
                         "notes",
                         List.of(
                                 "One shared creative draft. Reopen projects by file name. Object"
-                                    + " UUIDs are temporary.",
+                                        + " UUIDs are temporary.",
                                 "Use merge_into for a continuous object. Distinct objects cannot"
-                                    + " share a block."));
+                                        + " share a block."));
         if (flag(a, "include_tools", false))
             data.add("tools", new Gson().toJsonTree(Tools.summary()));
         return data;

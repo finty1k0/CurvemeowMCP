@@ -51,17 +51,20 @@ public final class InputSchema {
     }
 
     private static void validateRule(JsonObject rule, JsonElement value, String path) {
-        // Face alternatives are disjoint by length. Avoid exception-based trial parsing.
+        // Alternatives differ by type or by array length.
         if (rule.has("oneOf")) {
-            check(value.isJsonArray(), "Expected node array at " + path);
             for (var option : rule.getAsJsonArray("oneOf")) {
                 var variant = option.getAsJsonObject();
-                if (variant.get("minItems").getAsInt() == value.getAsJsonArray().size()) {
+                if (variant.has("minItems")
+                        ? value.isJsonArray()
+                                && variant.get("minItems").getAsInt()
+                                        == value.getAsJsonArray().size()
+                        : !value.isJsonArray()) {
                     validate(variant, value, path);
                     return;
                 }
             }
-            throw new IllegalArgumentException("Invalid face length at " + path);
+            throw new IllegalArgumentException("Invalid array length at " + path);
         }
         if (rule.has("anyOf")) {
             if (!value.isJsonNull())

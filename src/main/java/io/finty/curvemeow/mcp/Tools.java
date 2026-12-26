@@ -11,8 +11,9 @@ import java.util.*;
 public final class Tools {
     private Tools() {}
 
-    private enum Kind {
+    enum Kind {
         READ,
+        WORLD,
         EDIT,
         ACTION
     }
@@ -238,6 +239,20 @@ public final class Tools {
                         + " params. Use only batchable tools. No world or file writes.");
     }
 
+    public static void enableWorldEdit() {
+        WorldTools.register();
+    }
+
+    public static boolean worldTool(String name) {
+        var entry = entries.get(name);
+        return entry != null && entry.category.startsWith("worldedit");
+    }
+
+    public static boolean worldBatchable(String name) {
+        var entry = entries.get(name);
+        return entry != null && entry.kind == Kind.WORLD;
+    }
+
     private static void read(String group, String name, String spec, String doc) {
         register(Kind.READ, group, name, spec, doc);
     }
@@ -250,14 +265,21 @@ public final class Tools {
         register(Kind.ACTION, group, name, spec, doc);
     }
 
-    private static void register(Kind kind, String category, String name, String spec, String doc) {
+    static void register(Kind kind, String category, String name, String spec, String doc) {
         var hints = obj("readOnlyHint", kind == Kind.READ, "destructiveHint", kind != Kind.READ);
         var def =
                 obj(
                         "name",
                         name,
                         "description",
-                        doc + (kind == Kind.EDIT ? " Draft only. Batchable." : ""),
+                        doc
+                                + switch (kind) {
+                                    case EDIT -> " Draft only. Batchable.";
+                                    case WORLD ->
+                                            " Preview only. Batch in execute_worldedit. Commit"
+                                                    + " separately.";
+                                    default -> "";
+                                },
                         "annotations",
                         hints,
                         "inputSchema",
@@ -281,6 +303,8 @@ public final class Tools {
                                         true,
                                         "batchable",
                                         batchable(e.getKey()),
+                                        "world_batchable",
+                                        worldBatchable(e.getKey()),
                                         "category",
                                         e.getValue().category))
                 .toList();
@@ -321,6 +345,8 @@ public final class Tools {
     }
 
     private static JsonObject parameter(String tool, String key) {
+        if (WorldTools.names.contains(tool) && !key.equals("operations"))
+            return WorldTools.parameter(tool, key);
         boolean project = tool.equals("create_project"), info = tool.equals("get_mesh_info");
         var vector = array(3, 3, obj("type", project ? "integer" : "number"));
         var zero = new int[3];

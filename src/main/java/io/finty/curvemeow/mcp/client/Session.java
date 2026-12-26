@@ -29,6 +29,7 @@ final class Session {
     private final Projects projects;
     private final WorldEdits edits = new WorldEdits();
     private WorldEdits.Plan plan;
+    private final WorldPort worldEdit = WorldPort.open();
 
     volatile Drawing overlay;
     private Drawing latest;
@@ -90,6 +91,17 @@ final class Session {
 
     JsonObject call(String tool, JsonObject args) {
         check(!closed, "Session ended");
+        if (worldEdit != null
+                && (Tools.worldTool(tool)
+                        || (tool.equals("commit")
+                                && str(args, "preview_id", null).startsWith("we-")))) {
+            var result = game.run(p -> worldEdit.call(p, tool, args));
+            if (result.has("preview_id") || result.has("committed")) {
+                plan = null;
+                overlay = null;
+            }
+            return result;
+        }
         if (Tools.batchable(tool) || tool.equals("execute_operations")) return edit(tool, args);
         return switch (tool) {
             case "get_capabilities" ->
@@ -225,6 +237,7 @@ final class Session {
 
     private JsonObject preview(Workspace w) {
         if (w == null) {
+            if (worldEdit != null) worldEdit.clear();
             latest = null;
             overlay = null;
             plan = null;
@@ -240,6 +253,7 @@ final class Session {
         Drawing drawing = new Drawing(w.origin, parts, !next.conflicts().isEmpty());
         var result = summary(next, drawing);
         result.add("workspace", SceneInfo.describe(w));
+        if (worldEdit != null) worldEdit.clear();
         plan = next;
         latest = drawing;
         overlay = drawing;

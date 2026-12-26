@@ -47,9 +47,11 @@ public final class Rpc {
                                     "instructions",
                                     "Use tools/list. Local block units, Y up. Separate objects"
                                         + " cannot share a block. Use execute_operations for"
-                                        + " batchable draft edits. Inspect capture_screenshot with"
-                                        + " a draft view. Commit the exact preview_id only when"
-                                        + " requested.");
+                                        + " batchable draft edits. WorldEdit tools use absolute"
+                                        + " integer coordinates, inclusive endpoints and their own"
+                                        + " execute_worldedit batch. Inspect capture_screenshot"
+                                        + " with a draft view. Commit the exact preview_id only"
+                                        + " when requested.");
                 }
                 case "ping" -> result = obj();
                 case "tools/list" -> result = obj("tools", Tools.list());
