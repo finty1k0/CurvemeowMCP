@@ -92,7 +92,10 @@ public final class Rpc {
             }
             return obj("jsonrpc", "2.0", "id", id, "result", result);
         } catch (RuntimeException e) {
-            return fail(id, -32602, error(e));
+            var response = fail(id, -32602, error(e));
+            if (e instanceof ToolFailure failure)
+                response.getAsJsonObject("error").add("data", failure.detail);
+            return response;
         }
     }
 }

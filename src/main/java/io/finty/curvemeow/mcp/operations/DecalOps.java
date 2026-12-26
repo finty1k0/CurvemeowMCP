@@ -19,11 +19,11 @@ public final class DecalOps {
             return;
         }
         if (tool.equals("add_decal") && !m.mesh()) m.toMesh();
-        write(w, args, tool.equals("modify_decal"));
+        write(w, m, args, tool.equals("modify_decal"));
     }
 
     private static Model target(Workspace w, JsonObject a) {
-        return w.model(str(a, "mesh_id", null));
+        return w.objects().get(w.resolve(str(a, "mesh_id", null), "mesh_id"));
     }
 
     private record Pick(V location, V normal) {}
@@ -36,7 +36,7 @@ public final class DecalOps {
                         m.body() != null
                                 ? m.body().triangles()
                                 : m.sheet().tessellate(m.sheet().divisions());
-                var t = ts.get(MeshInfo.faceIndex(m, str(a, "face", null), ts.size()));
+                var t = ts.get(MeshInfo.faceIndex(m, str(a, "face", null), ts.size(), "face"));
                 return new Pick(t.center(), t.normal());
             }
         } else if (old != null || a.has("location")) {
@@ -48,7 +48,7 @@ public final class DecalOps {
         Facet f = m.selection();
         if (a.has("face")) {
             var shell = Facet.shell(m.voxels(), w.grid);
-            f = shell.get(MeshInfo.faceIndex(m, str(a, "face", null), shell.size()));
+            f = shell.get(MeshInfo.faceIndex(m, str(a, "face", null), shell.size(), "face"));
         }
         check(f != null, "Select a face or provide location and normal");
         if (m.sheet() != null) {
@@ -77,8 +77,7 @@ public final class DecalOps {
         return str(a, "material", old == null ? null : old.material());
     }
 
-    private static void write(Workspace w, JsonObject a, boolean update) {
-        var m = target(w, a);
+    private static void write(Workspace w, Model m, JsonObject a, boolean update) {
         String name = str(a, "name", null);
         int index = update ? m.decalIndex(name) : m.decals().size();
         DecalLayer old = update ? m.removeDecal(name) : null;
@@ -101,7 +100,7 @@ public final class DecalOps {
 
     public static JsonObject list(Workspace w, JsonObject args) {
         return describe(
-                w.resolve(str(args, "mesh_id", null)),
+                w.resolve(str(args, "mesh_id", null), "mesh_id"),
                 target(w, args),
                 str(args, "name", ""),
                 integer(args, "offset_index", 0, 0, 128),

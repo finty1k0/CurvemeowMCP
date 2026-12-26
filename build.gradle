@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'io.finty.curvemeow.mcp'
-version = '0.4.1'
+version = '0.5.0'
 base.archivesName = 'curvemeow-mcp'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

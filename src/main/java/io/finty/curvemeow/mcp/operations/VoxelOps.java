@@ -21,17 +21,23 @@ final class VoxelOps {
         return m;
     }
 
-    static Model target(Workspace w, String name, boolean add) {
+    static Model target(Workspace w, String name, boolean add, String field) {
         if (add && !w.objects().containsKey(name) && !Workspace.uuidLike(name))
             return create(w, name);
-        w.select(w.resolve(name));
+        w.select(w.resolve(name, field));
         return w.active();
     }
 
     static void boxes(Workspace w, JsonObject a, boolean add, JsonObject result) {
         boolean merge = a.has("merge_into");
         Model shared =
-                add && !merge ? null : target(w, str(a, add ? "merge_into" : "id", null), add);
+                add && !merge
+                        ? null
+                        : target(
+                                w,
+                                str(a, add ? "merge_into" : "id", null),
+                                add,
+                                add ? "merge_into" : "id");
         String texture = str(a, "texture", "minecraft:stone");
         if (shared != null && add && a.has("texture")) {
             if (!shared.voxels().isEmpty() && !shared.material().equals(texture))
@@ -79,7 +85,7 @@ final class VoxelOps {
 
     static void points(Workspace w, JsonObject a, JsonObject result) {
         boolean add = str(a, "action", null).equals("add");
-        Model m = target(w, str(a, "id", null), add);
+        Model m = target(w, str(a, "id", null), add, "id");
         ElementOps.requireVoxels(m);
         int before = m.voxels().size(), index = 0;
         for (var v : a.getAsJsonArray("locations")) {

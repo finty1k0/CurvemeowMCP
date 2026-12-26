@@ -18,7 +18,9 @@ final class ElementOps {
             Set<String> targets = new LinkedHashSet<>();
             if (a.has("ids")) {
                 for (var id : a.getAsJsonArray("ids"))
-                    check(targets.add(w.resolve(id.getAsString())), "Duplicate target");
+                    check(
+                            targets.add(w.resolve(id.getAsString(), "ids[" + targets.size() + "]")),
+                            "Duplicate target");
             } else targets.add(w.activeName());
             for (String target : targets) {
                 w.select(target);

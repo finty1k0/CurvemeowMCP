@@ -14,7 +14,7 @@ import java.util.*;
 
 final class MeshOps {
     static Model activate(Workspace w, JsonObject a) {
-        w.select(w.resolve(str(a, "mesh_id", w.activeName())));
+        w.select(w.resolve(str(a, "mesh_id", w.activeName()), "mesh_id"));
         Model m = w.active();
         if (!m.mesh()) m.toMesh();
         return m;
@@ -46,7 +46,10 @@ final class MeshOps {
             var shell = Facet.shell(m.voxels(), w.grid);
             if (m.sheet() != null)
                 throw ToolFailure.mode("Sheet triangles are available only for decals");
-            face = shell.get(MeshInfo.faceIndex(m, key, shell.size()));
+            face =
+                    shell.get(
+                            MeshInfo.faceIndex(
+                                    m, key, shell.size(), a.has("face") ? "face" : "elements[0]"));
         }
         if (face == null) throw ambiguous();
         m.select(face);

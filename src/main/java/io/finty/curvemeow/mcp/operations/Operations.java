@@ -66,11 +66,8 @@ public final class Operations {
             var input = item.getAsJsonObject("arguments");
             try {
                 Tools.validate(name, input);
-            } catch (RuntimeException ex) {
-                String message = error(ex);
-                int offset = message.indexOf("arguments.");
-                String path = offset < 0 ? "" : message.substring(offset + 10);
-                throw ToolFailure.invalid(path, message).phase("validate").item(index, name);
+            } catch (ToolFailure failure) {
+                throw failure.item(index, name);
             }
             if (index != 0 && name.equals("create_project"))
                 throw ToolFailure.invalid("", "Create a project only at index 0")

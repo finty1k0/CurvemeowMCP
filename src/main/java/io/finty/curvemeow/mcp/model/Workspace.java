@@ -21,12 +21,16 @@ public final class Workspace {
     }
 
     public String resolve(String key) {
+        return resolve(key, "id");
+    }
+
+    public String resolve(String key, String field) {
         for (var e : objects.entrySet())
             if (e.getValue().id().toString().equals(key)) return e.getKey();
         if (objects.containsKey(key)) return key;
         throw new ToolFailure(
                         "ELEMENT_NOT_FOUND",
-                        "id",
+                        field,
                         "No element named " + key,
                         "Inspect list_outline for current names and UUIDs.")
                 .target(key);

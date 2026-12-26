@@ -41,6 +41,16 @@ public final class InputSchema {
     }
 
     private static void validate(JsonObject rule, JsonElement value, String path) {
+        try {
+            validateRule(rule, value, path);
+        } catch (ToolFailure e) {
+            throw e;
+        } catch (IllegalArgumentException e) {
+            throw ToolFailure.invalid(path, error(e)).phase("validate");
+        }
+    }
+
+    private static void validateRule(JsonObject rule, JsonElement value, String path) {
         // Face alternatives are disjoint by length. Avoid exception-based trial parsing.
         if (rule.has("oneOf")) {
             check(value.isJsonArray(), "Expected node array at " + path);
@@ -58,10 +68,22 @@ public final class InputSchema {
                 validate(rule.getAsJsonArray("anyOf").get(0).getAsJsonObject(), value, path);
             return;
         }
-        if (rule.has("const"))
-            check(rule.get("const").equals(value), "Invalid constant at " + path);
-        if (rule.has("enum"))
-            check(rule.getAsJsonArray("enum").contains(value), "Invalid choice at " + path);
+        if (rule.has("const") && !rule.get("const").equals(value))
+            throw new ToolFailure(
+                            "UNSUPPORTED_FEATURE",
+                            path,
+                            "Unsupported value at " + path,
+                            "Allowed value: " + rule.get("const"))
+                    .phase("validate");
+        if (rule.has("enum") && !rule.getAsJsonArray("enum").contains(value)) {
+            boolean format = path.endsWith(".format") || path.endsWith(".format_id");
+            throw new ToolFailure(
+                            format ? "UNSUPPORTED_FORMAT" : "INVALID_ARGUMENT",
+                            path,
+                            "Invalid choice at " + path,
+                            "Allowed values: " + rule.get("enum"))
+                    .phase("validate");
+        }
         switch (rule.get("type").getAsString()) {
             case "boolean" ->
                     check(
@@ -72,15 +94,19 @@ public final class InputSchema {
                 var data = value.getAsJsonObject();
                 var props = rule.getAsJsonObject("properties");
                 for (var key : rule.getAsJsonArray("required"))
-                    check(data.has(key.getAsString()), "Missing " + path + "." + key.getAsString());
+                    if (!data.has(key.getAsString()))
+                        throw ToolFailure.invalid(
+                                        path + "." + key.getAsString(),
+                                        "Missing " + path + "." + key.getAsString())
+                                .phase("validate");
                 for (var key : data.keySet()) {
                     if (props.has(key))
                         validate(props.getAsJsonObject(key), data.get(key), path + "." + key);
-                    else
-                        check(
-                                !rule.has("additionalProperties")
-                                        || rule.get("additionalProperties").getAsBoolean(),
-                                "Unknown argument " + path + "." + key);
+                    else if (rule.has("additionalProperties")
+                            && !rule.get("additionalProperties").getAsBoolean())
+                        throw ToolFailure.invalid(
+                                        path + "." + key, "Unknown argument " + path + "." + key)
+                                .phase("validate");
                 }
             }
             case "array" -> {

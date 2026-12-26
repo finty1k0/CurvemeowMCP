@@ -33,7 +33,13 @@ public final class ToolFailure extends IllegalArgumentException {
     public ToolFailure item(int i, String name) {
         detail.addProperty("index", i);
         detail.addProperty("name", name);
-        return at("operations[" + i + "].arguments");
+        String prefix = "operations[" + i + "].";
+        String path = detail.get("path").getAsString();
+        if (path.equals("arguments") || path.startsWith("arguments.")) {
+            detail.addProperty("path", prefix + path);
+            return this;
+        }
+        return at(prefix + "arguments");
     }
 
     public static ToolFailure wrap(RuntimeException ex) {

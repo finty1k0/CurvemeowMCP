@@ -34,7 +34,7 @@ public final class MeshInfo {
                 + digits;
     }
 
-    static int faceIndex(Model m, String value, int count) {
+    static int faceIndex(Model m, String value, int count, String field) {
         try {
             int index = Integer.parseInt(value.substring(value.lastIndexOf('-') + 1));
             if (index >= 0 && index < count && value.equals(key(m, "f", index))) return index;
@@ -42,7 +42,7 @@ public final class MeshInfo {
         }
         throw new ToolFailure(
                 "STALE_FACE_KEY",
-                "face",
+                field,
                 "Face is not in the current geometry",
                 "Run get_mesh_info and use a current face key.");
     }
@@ -119,7 +119,7 @@ public final class MeshInfo {
     }
 
     public static JsonObject read(Workspace w, JsonObject a) {
-        String name = w.resolve(str(a, "mesh_id", w.activeName()));
+        String name = w.resolve(str(a, "mesh_id", w.activeName()), "mesh_id");
         Model m = w.model(name);
         boolean vertices = flag(a, "include_vertices", true),
                 faces = flag(a, "include_faces", true),
