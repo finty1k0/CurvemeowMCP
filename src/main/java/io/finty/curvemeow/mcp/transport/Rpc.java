@@ -5,6 +5,7 @@ import static io.finty.curvemeow.mcp.Json.*;
 import com.google.gson.*;
 
 import io.finty.curvemeow.mcp.CurvemeowMCP;
+import io.finty.curvemeow.mcp.Tools;
 
 import java.util.*;
 import java.util.function.BiFunction;
@@ -43,9 +44,11 @@ public final class Rpc {
                                     "capabilities",
                                     obj("tools", obj("listChanged", false)),
                                     "instructions",
-                                    "Read get_scene_info and get_operations. Edit a draft, inspect"
-                                            + " look, then commit the exact preview_id only when"
-                                            + " requested.");
+                                    "Use tools/list. Local block units, Y up. Separate objects"
+                                        + " cannot share a block. Use execute_operations for"
+                                        + " batchable draft edits. Inspect capture_screenshot with"
+                                        + " a draft view. Commit the exact preview_id only when"
+                                        + " requested.");
                 }
                 case "ping" -> result = obj();
                 case "tools/list" -> result = obj("tools", Tools.list());

@@ -58,10 +58,15 @@ public final class InputSchema {
                 validate(rule.getAsJsonArray("anyOf").get(0).getAsJsonObject(), value, path);
             return;
         }
-        if (rule.has("const")) check(rule.get("const").equals(value), "Wrong operation at " + path);
+        if (rule.has("const"))
+            check(rule.get("const").equals(value), "Invalid constant at " + path);
         if (rule.has("enum"))
             check(rule.getAsJsonArray("enum").contains(value), "Invalid choice at " + path);
         switch (rule.get("type").getAsString()) {
+            case "boolean" ->
+                    check(
+                            value instanceof JsonPrimitive p && p.isBoolean(),
+                            "Expected boolean at " + path);
             case "object" -> {
                 check(value.isJsonObject(), "Expected object at " + path);
                 var data = value.getAsJsonObject();
