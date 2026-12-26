@@ -31,13 +31,17 @@ public final class Drafts {
         current = next;
     }
 
-    public Workspace previous() {
-        check(!past.isEmpty(), "No earlier draft");
-        return past.get(past.size() - 1);
+    public Workspace previous(int steps) {
+        check(steps > 0 && steps <= past.size(), "Not enough draft history");
+        return past.get(past.size() - steps);
+    }
+
+    public void undo(int steps) {
+        current = previous(steps);
+        past.subList(past.size() - steps, past.size()).clear();
     }
 
     public void undo() {
-        current = previous();
-        past.remove(past.size() - 1);
+        undo(1);
     }
 }

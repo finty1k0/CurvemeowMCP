@@ -6,6 +6,7 @@ import static io.finty.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.finty.curvemeow.geometry.V;
+import io.finty.curvemeow.mcp.ToolFailure;
 
 import java.util.*;
 
@@ -23,7 +24,7 @@ public final class Workspace {
         for (var e : objects.entrySet())
             if (e.getValue().id().toString().equals(key)) return e.getKey();
         if (objects.containsKey(key)) return key;
-        throw new io.finty.curvemeow.mcp.ToolFailure(
+        throw new ToolFailure(
                         "ELEMENT_NOT_FOUND",
                         "id",
                         "No element named " + key,
@@ -95,7 +96,7 @@ public final class Workspace {
     public void rename(String oldName, String newName) {
         if (oldName.equals(newName)) return;
         if (objects.containsKey(newName) || uuidLike(newName))
-            throw new io.finty.curvemeow.mcp.ToolFailure(
+            throw new ToolFailure(
                     "NAME_CONFLICT",
                     "name",
                     "Conflicting name " + newName,
@@ -150,7 +151,7 @@ public final class Workspace {
     public void add(String name, Model m) {
         if (objects.containsKey(name)
                 || objects.values().stream().anyMatch(o -> o.id().toString().equals(name)))
-            throw new io.finty.curvemeow.mcp.ToolFailure(
+            throw new ToolFailure(
                     "NAME_CONFLICT",
                     "name",
                     "Duplicate or conflicting name " + name,
@@ -166,13 +167,18 @@ public final class Workspace {
     }
 
     public void bounds(V lo, V hi) {
-        check(
-                aligned(lo, grid)
-                        && aligned(hi, grid)
-                        && positive(hi.minus(lo))
-                        && lo.min(V.ZERO).equals(V.ZERO)
-                        && hi.max(size).equals(size),
-                "Box off grid or outside workspace");
+        if (!aligned(lo, grid) || !aligned(hi, grid))
+            throw new ToolFailure(
+                    "OFF_GRID",
+                    "",
+                    "Expected multiples of " + grid + " at " + lo + " and " + hi,
+                    "Align both corners to the current grid.");
+        if (!positive(hi.minus(lo)) || !lo.min(V.ZERO).equals(V.ZERO) || !hi.max(size).equals(size))
+            throw new ToolFailure(
+                    "OUT_OF_BOUNDS",
+                    "",
+                    "Invalid box " + lo + " to " + hi + " for workspace " + size,
+                    "Use increasing local corners inside the workspace.");
     }
 
     public void validate() {

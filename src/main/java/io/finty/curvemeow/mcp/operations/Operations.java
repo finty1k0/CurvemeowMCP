@@ -196,7 +196,11 @@ public final class Operations {
             }
             case "place_cube", "subtract_cube" ->
                     VoxelOps.boxes(w, args, name.equals("place_cube"), response);
-            case "create_arch" -> MeshOps.arch(w, args);
+            case "create_arch", "set_profile", "extrude_mesh" ->
+                    MeshOps.profile(w, name, args, response);
+            case "set_surface_nodes" -> MeshOps.nodes(w, args, response);
+            case "cut_mesh", "add_mesh" -> SolidOps.edit(w, args, name.equals("add_mesh"));
+            case "add_decal", "modify_decal", "remove_decal" -> DecalOps.apply(w, name, args);
             case "edit_voxels" -> VoxelOps.points(w, args, response);
             case "select_mesh_elements" -> MeshOps.select(w, args, response);
             default -> ElementOps.apply(w, name, args, response);

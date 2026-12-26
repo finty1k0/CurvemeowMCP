@@ -16,15 +16,16 @@ import java.util.function.BooleanSupplier;
 import javax.imageio.ImageIO;
 
 final class Views {
-    static JsonObject look(JsonObject args, Drawing drawing, BooleanSupplier available) {
+    static JsonObject capture(
+            JsonObject args, Drawing drawing, String previewId, BooleanSupplier available) {
         int size = integer(args, "max_size", 768, 128, 1536);
-        String mode = str(args, "mode", "viewport");
+        check(!args.has("view") || !args.has("views"), "Specify view or views, not both");
+        String view = str(args, "view", "active");
+        boolean live = !args.has("views") && view.equals("active");
         try {
             BufferedImage result;
-            if (mode.equals("viewport")) {
-                check(
-                        !args.has("views") && !args.has("shading"),
-                        "Use angles for views and shading");
+            if (live) {
+                check(!args.has("shading"), "Shading applies only to draft views");
                 Minecraft mc = Minecraft.getInstance();
                 var task =
                         mc.submit(
@@ -53,12 +54,11 @@ final class Views {
                 g.drawImage(raw, 0, 0, result.getWidth(), result.getHeight(), null);
                 g.dispose();
             } else {
-                check(mode.equals("angles"), "mode: viewport or angles");
                 check(drawing != null && !drawing.parts().isEmpty(), "No preview available");
                 List<String> names = new ArrayList<>();
                 if (args.has("views"))
                     args.getAsJsonArray("views").forEach(v -> names.add(v.getAsString()));
-                else names.addAll(List.of("front", "right", "top", "three_quarter"));
+                else names.add(view);
                 check(names.size() > 0 && names.size() <= 4, "Expected 1..4 views");
                 result =
                         Projection.render(
@@ -67,8 +67,10 @@ final class Views {
             var bytes = new ByteArrayOutputStream();
             ImageIO.write(result, "png", bytes);
             return obj(
-                    "mode",
-                    mode,
+                    "source",
+                    live ? "viewport" : "draft",
+                    "preview_id",
+                    live ? null : previewId,
                     "width",
                     result.getWidth(),
                     "height",

@@ -29,7 +29,14 @@ final class DecalCompiler {
                     list.add(placement.decal());
                 }
             } catch (IllegalArgumentException ex) {
-                throw new IllegalArgumentException("Decal " + layer.name() + " / " + error(ex));
+                throw new io.finty.curvemeow.mcp.ToolFailure(
+                                error(ex).startsWith("No matching")
+                                        ? "DECAL_DETACHED"
+                                        : "INVALID_GEOMETRY",
+                                "",
+                                "Decal " + layer.name() + " / " + error(ex),
+                                "Move or remove this decal in the same batch.")
+                        .target(layer.name());
             }
         }
         return byCell;

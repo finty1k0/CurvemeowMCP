@@ -11,22 +11,32 @@ import io.finty.curvemeow.modeling.Facet;
 
 import java.util.*;
 
-final class DecalOps {
+public final class DecalOps {
+    public static void apply(Workspace w, String tool, JsonObject args) {
+        Model m = target(w, args);
+        if (tool.equals("remove_decal")) {
+            m.removeDecal(str(args, "name", null));
+            return;
+        }
+        if (tool.equals("add_decal") && !m.mesh()) m.toMesh();
+        write(w, args, tool.equals("modify_decal"));
+    }
+
     private static Model target(Workspace w, JsonObject a) {
-        String name = str(a, "object", w.activeName());
-        Model m = w.objects().get(name);
-        check(m != null, "No object named " + name);
-        return m;
+        return w.model(str(a, "mesh_id", null));
     }
 
     private record Pick(V location, V normal) {}
 
     private static Pick pick(Workspace w, Model m, JsonObject a, DecalLayer old) {
-        if (a.has("face_index")) {
-            check(!a.has("location") && !a.has("normal"), "Choose face_index or location/normal");
-            if (m.body() != null) {
-                var ts = m.body().triangles();
-                var t = ts.get(integer(a, "face_index", -1, 0, ts.size() - 1));
+        if (a.has("face")) {
+            check(!a.has("location") && !a.has("normal"), "Choose face or location/normal");
+            if (m.body() != null || m.sheet() != null) {
+                var ts =
+                        m.body() != null
+                                ? m.body().triangles()
+                                : m.sheet().tessellate(m.sheet().divisions());
+                var t = ts.get(MeshInfo.faceIndex(m, str(a, "face", null), ts.size()));
                 return new Pick(t.center(), t.normal());
             }
         } else if (old != null || a.has("location")) {
@@ -36,9 +46,9 @@ final class DecalOps {
         }
         check(!a.has("normal"), "Supply location with normal");
         Facet f = m.selection();
-        if (a.has("face_index")) {
+        if (a.has("face")) {
             var shell = Facet.shell(m.voxels(), w.grid);
-            f = shell.get(integer(a, "face_index", -1, 0, shell.size() - 1));
+            f = shell.get(MeshInfo.faceIndex(m, str(a, "face", null), shell.size()));
         }
         check(f != null, "Select a face or provide location and normal");
         if (m.sheet() != null) {
@@ -75,7 +85,7 @@ final class DecalOps {
         check(
                 !update
                         || a.keySet().stream()
-                                .anyMatch(k -> !Set.of("name", "object", "op").contains(k)),
+                                .anyMatch(k -> !Set.of("name", "mesh_id").contains(k)),
                 "No decal changes supplied");
         var pick = pick(w, m, a, old);
         List<V> points = old == null ? List.of() : old.vertices();
@@ -89,9 +99,9 @@ final class DecalOps {
                 new DecalLayer(name, pick.location, pick.normal, material(a, old), points));
     }
 
-    static JsonObject list(Workspace w, JsonObject args) {
+    public static JsonObject list(Workspace w, JsonObject args) {
         return describe(
-                str(args, "object", w.activeName()),
+                w.resolve(str(args, "mesh_id", null)),
                 target(w, args),
                 str(args, "name", ""),
                 integer(args, "offset_index", 0, 0, 128),

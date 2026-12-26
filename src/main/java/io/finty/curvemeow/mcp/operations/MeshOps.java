@@ -70,12 +70,75 @@ final class MeshOps {
                 "Use a point inside a rectangle or query get_mesh_info.");
     }
 
-    static void arch(Workspace w, JsonObject a) {
+    private static void requireReplace(JsonObject a, Model m, Workspace w, JsonObject result) {
+        if (!flag(a, "replace", false))
+            throw new ToolFailure(
+                    "REPLACE_REQUIRED",
+                    "replace",
+                    "This would replace the current " + m.kind(w.grid) + " output",
+                    "Inspect the shape, then pass replace=true if intended.");
+        result.addProperty("replaced", m.kind(w.grid));
+    }
+
+    static void profile(Workspace w, String tool, JsonObject a, JsonObject result) {
         Model m = activate(w, a);
         Facet f = choose(w, m, a);
-        Profile p = new Profile(f, axis(a, "axis"), 0, num(a.get("height")), 0);
+        if (m.sheet() != null || m.profile() != null && !m.profile().face().equals(f))
+            requireReplace(a, m, w, result);
+        int tangent;
+        V offsets;
+        if (tool.equals("extrude_mesh")) {
+            double distance = a.has("distance") ? num(a.get("distance")) : w.grid;
+            offsets = V.ONE.mul(distance * f.sign());
+            tangent = (f.axis() + 1) % 3;
+        } else {
+            tangent = axis(a, "axis");
+            offsets =
+                    tool.equals("create_arch")
+                            ? new V(0, num(a.get("height")), 0)
+                            : vec(a, "offsets");
+        }
+        Profile p = new Profile(f, tangent, offsets.x(), offsets.y(), offsets.z());
         p.validate(w.size, w.grid);
-        m.useProfile(p);
-        m.invalidate();
+        if (!p.equals(m.profile())) {
+            m.useProfile(p);
+            m.invalidate();
+        }
+    }
+
+    static void nodes(Workspace w, JsonObject a, JsonObject result) {
+        Model m = activate(w, a);
+        Face sheet = m.sheet();
+        if (a.has("type")) {
+            if (!m.steps().isEmpty()) throw ToolFailure.mode("Cannot replace solid history");
+            requireReplace(a, m, w, result);
+            Facet f = choose(w, m, a);
+            int n = str(a, "type", null).equals("TRI6") ? 3 : 4;
+            sheet = Face.of(MeshInfo.corners(f).subList(0, n), true);
+        } else {
+            if (sheet == null)
+                throw ToolFailure.mode("Supply type and replace=true to create a sheet");
+            if (!a.has("nodes") || a.has("face") || a.has("point"))
+                throw ToolFailure.invalid("nodes", "Update the existing sheet with nodes only");
+        }
+        if (a.has("nodes")) {
+            var seen = new HashSet<Integer>();
+            var points = new ArrayList<>(sheet.nodes());
+            for (var entry : a.getAsJsonArray("nodes")) {
+                JsonObject node = entry.getAsJsonObject();
+                int index = integer(node, "index", -1, 0, points.size() - 1);
+                check(seen.add(index), "Repeated node index");
+                V p = vec(node, "point").snap();
+                check(
+                        p.min(V.ZERO).equals(V.ZERO) && p.max(w.size).equals(w.size),
+                        "Node outside workspace");
+                points.set(index, p);
+            }
+            sheet = new Face(points, sheet.minDiv());
+        }
+        if (!sheet.equals(m.sheet())) {
+            m.useSheet(sheet);
+            m.invalidate();
+        }
     }
 }

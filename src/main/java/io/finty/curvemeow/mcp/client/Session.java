@@ -106,6 +106,21 @@ final class Session {
             case "list_outline" -> SceneInfo.outline(project(), args);
             case "get_selection" -> SceneInfo.selection(project());
             case "get_mesh_info" -> MeshInfo.read(project(), args);
+            case "list_decals" -> DecalOps.list(project(), args);
+            case "capture_screenshot" -> {
+                if (args.has("project")) {
+                    var w = project();
+                    String requested = str(args, "project", null);
+                    check(
+                            requested.equals(w.title) || requested.equals(w.id().toString()),
+                            "Project is not active");
+                }
+                yield Views.capture(
+                        args,
+                        latest,
+                        plan == null ? null : plan.id(),
+                        () -> !closed && matches(Minecraft.getInstance()));
+            }
             case "save_project" -> {
                 String name = str(args, "name", null);
                 game.run(p -> true);
@@ -128,7 +143,33 @@ final class Session {
             }
             case "commit" -> {
                 String id = str(args, "preview_id", null);
-                var committed = game.run(p -> edits.commit(p, plan, id));
+                if (plan == null || !plan.id().equals(id))
+                    throw new ToolFailure(
+                                    "PREVIEW_EXPIRED",
+                                    "preview_id",
+                                    "Not the current preview",
+                                    "Use refresh_preview and inspect the new plan.")
+                            .phase("commit");
+                if (!plan.conflicts().isEmpty() || plan.batch().after().isEmpty())
+                    throw new ToolFailure(
+                                    "WORLD_CONFLICT",
+                                    "preview_id",
+                                    plan.conflicts().isEmpty()
+                                            ? "No world changes"
+                                            : plan.conflicts().get(0),
+                                    "Inspect conflicts and refresh_preview before committing.")
+                            .phase("commit");
+                WorldEdits.Result committed;
+                try {
+                    committed = game.run(p -> edits.commit(p, plan, id));
+                } catch (RuntimeException ex) {
+                    throw new ToolFailure(
+                                    "WORLD_CONFLICT",
+                                    "preview_id",
+                                    error(ex),
+                                    "Refresh and inspect conflicts before committing.")
+                            .phase("commit");
+                }
                 drafts.rebind(committed.binding());
                 overlay = null;
                 plan = null;
@@ -142,7 +183,11 @@ final class Session {
             }
             case "undo" -> {
                 String scope = str(args, "scope", "draft");
+                int steps = integer(args, "steps", 1, 1, 12);
                 if (scope.equals("world")) {
+                    if (steps != 1)
+                        throw ToolFailure.invalid(
+                                "steps", "Only one world transaction can be undone at a time");
                     var restored = game.run(edits::undo);
                     drafts.rebind(restored.binding());
                     plan = null;
@@ -150,9 +195,11 @@ final class Session {
                     yield obj("restored", restored.count());
                 }
                 check(scope.equals("draft"), "scope must be draft or world");
-                var prior = drafts.previous();
+                var prior = drafts.previous(steps);
                 var result = preview(prior);
-                drafts.undo();
+                drafts.undo(steps);
+                result.addProperty("undone", steps);
+                result.addProperty("changed", true);
                 yield result;
             }
             default -> throw new IllegalArgumentException("Unknown tool");
@@ -171,6 +218,7 @@ final class Session {
                     plan == null
                             ? obj("preview_id", null, "can_commit", false)
                             : summary(plan, latest);
+        if (!edited.changed()) result.add("workspace", SceneInfo.describe(edited.draft()));
         edited.describe(result, tool.equals("execute_operations"));
         return result;
     }
