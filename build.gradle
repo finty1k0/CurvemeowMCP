@@ -38,7 +38,7 @@ tasks.named('compileJava') {
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar') {
-    manifest.attributes('Implementation-Version': project.version)
+    manifest.attributes('Implementation-Version': project.version, 'MixinConfigs': 'curvemeow_mcp.mixins.json')
     finalizedBy 'reobfJar'
 }
 

@@ -29,6 +29,7 @@ final class WorldPlan extends NullWorld {
     final int limit;
     final Map<BlockVector3, BaseBlock> before = new LinkedHashMap<>();
     final Map<BlockVector3, BaseBlock> writes = new LinkedHashMap<>();
+    final Map<BlockVector3, ModelData> models = new HashMap<>();
     final Map<BlockVector3, Long> revisions = new HashMap<>();
     ClipboardHolder cut;
     private int visits;
@@ -91,29 +92,59 @@ final class WorldPlan extends NullWorld {
             BlockVector3 p, B block, SideEffectSet effects) {
         var old = getFullBlock(p);
         var next = block.toBaseBlock();
-        if (next.equals(old)) return false;
+        if (next.equals(old) && model(p) == null) return false;
         var l = player.serverLevel();
-        var cells = Cells.of(l);
         var q = pos(p);
-        check(cells.at(q) == null && cells.group(q) == null, "Protected Curvemeow model at " + p);
         check(
                 !old.hasNbtData()
                         && !next.hasNbtData()
                         && !l.getBlockState(q).hasBlockEntity()
                         && !ForgeAdapter.adapt(next.toImmutableState()).hasBlockEntity(),
                 "Block entity at " + p);
-        if (next.equals(before.get(p))) writes.remove(p);
-        else writes.put(p, next);
-        check(writes.size() <= limit, "WorldEdit change budget exceeded");
+        stage(p, next, null);
         return true;
     }
 
+    ModelData model(BlockVector3 p) {
+        return writes.containsKey(p) ? models.get(p) : ModelData.read(player.serverLevel(), p);
+    }
+
+    void stage(BlockVector3 p, BaseBlock next, ModelData model) {
+        if (next.equals(before.get(p))
+                && Objects.equals(ModelData.read(player.serverLevel(), p), model)) {
+            writes.remove(p);
+            models.remove(p);
+        } else {
+            writes.put(p, next);
+            models.put(p, model);
+        }
+        check(writes.size() <= limit, "WorldEdit change budget exceeded");
+    }
+
     JsonObject summary(int count) {
+        ModelData.detachPartial(models);
+        var removed = new ArrayList<int[]>();
+        var groups = new HashSet<UUID>();
+        for (var p : writes.keySet()) {
+            var previous = ModelData.read(player.serverLevel(), p);
+            if (previous == null) continue;
+            removed.add(WorldBridge.xyz(p));
+            if (previous.group() != null && groups.add(previous.group().id())) {
+                for (var q :
+                        io.finty.curvemeow.server.BatchEdits.members(
+                                player.serverLevel(), previous.group().id()))
+                    check(writes.containsKey(ForgeAdapter.adapt(q)), "Edit the whole model group");
+            }
+        }
         var types = new TreeMap<String, Integer>();
         writes.values().forEach(b -> types.merge(b.getBlockType().getId(), 1, Integer::sum));
         return obj(
                 "engine",
                 "worldedit",
+                "replace_models",
+                removed,
+                "placed_models",
+                models.values().stream().filter(Objects::nonNull).count(),
                 "preview_id",
                 id,
                 "can_commit",
@@ -164,6 +195,9 @@ final class WorldPlan extends NullWorld {
                         .phase("commit");
         }
         var real = edit();
+        var trace = EditRecord.of(real);
+        check(trace != null, "WorldEdit tracking unavailable");
+        trace.stage(models);
         try {
             try (real) {
                 write(writes, real);
@@ -178,6 +212,7 @@ final class WorldPlan extends NullWorld {
             } catch (Exception rollback) {
                 failure.addSuppressed(rollback);
             }
+            trace.restore(false);
             throw failure;
         }
         session.remember(real);

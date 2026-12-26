@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.finty.curvemeow.mcp.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["EditSessionMixin", "BlockCopyMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

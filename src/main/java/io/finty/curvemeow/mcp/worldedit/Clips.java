@@ -24,7 +24,10 @@ final class Clips {
     static ClipboardHolder copy(WorldPlan plan, Region region, JsonObject a) throws Exception {
         var data = new BlockArrayClipboard(region);
         data.setOrigin(a.has("origin") ? point(a.get("origin")) : region.getMinimumPoint());
-        for (var p : region) data.setBlock(p, plan.getFullBlock(p));
+        for (var p : region) {
+            data.setBlock(p, plan.getFullBlock(p));
+            ModelData.store(data, p, plan.model(p));
+        }
         return new ClipboardHolder(data);
     }
 
@@ -88,12 +91,18 @@ final class Clips {
         var transform = holder.getTransform();
         for (int i = 1; i <= count; i++) {
             var dest = base.add(step.multiply(i));
+            var groups =
+                    new java.util.HashMap<java.util.UUID, io.finty.curvemeow.templates.Mpd.Group>();
             for (var p : data.getRegion()) {
                 var state = data.getFullBlock(p);
                 if (flag(a, "ignore_air", false) && state.getBlockType().getMaterial().isAir())
                     continue;
                 var off = transform.apply(p.subtract(data.getOrigin()).toVector3()).toBlockPoint();
-                session.setBlock(dest.add(off), BlockTransformExtent.transform(state, transform));
+                var target = dest.add(off);
+                var next = BlockTransformExtent.transform(state, transform);
+                session.setBlock(target, next);
+                var model = ModelData.load(data, p);
+                if (model != null) plan.stage(target, next, model.copy(transform, groups));
             }
         }
     }
@@ -149,6 +158,9 @@ final class Clips {
         } else {
             var holder = plan.session.getClipboard();
             var clip = holder.getClipboard();
+            check(
+                    !ModelData.hasModels(clip),
+                    "Sponge schematics cannot store Curvemeow models. Save the project instead.");
             bounded(clip.getRegion());
             check(
                     holder.getTransform().isIdentity(),

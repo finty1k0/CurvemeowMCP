@@ -237,6 +237,8 @@ public final class WorldBridge implements WorldPort {
         boolean filled = !flag(a, "hollow", false);
         try (var session = we.newEditSessionBuilder().world(plan).maxBlocks(plan.limit).build()) {
             session.setReorderMode(EditSession.ReorderMode.NONE);
+            // A deferred chunk flush would overwrite model metadata staged by clipboard pastes.
+            session.setBatchingChunks(false);
             if (a.has("mask")) session.setMask(mask);
             switch (name) {
                 case "set_blocks", "replace_blocks", "clear_region" ->
