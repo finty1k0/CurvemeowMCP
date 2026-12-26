@@ -1,6 +1,6 @@
 modLoader="javafml"
 loaderVersion="[47,48)"
-license="LGPL-3.0-only"
+license="GPL-3.0-only"
 
 [[mods]]
 modId="curvemeow_mcp"
@@ -21,5 +21,12 @@ side="BOTH"
 modId="curvemeow"
 mandatory=true
 versionRange="[0.5.5,0.6)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.curvemeow_mcp]]
+modId="worldedit"
+mandatory=false
+versionRange="[7.2.15,7.3)"
 ordering="AFTER"
 side="BOTH"

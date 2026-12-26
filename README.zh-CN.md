@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Minecraft Java 1.20.1 · Forge 47.x · Curvemeow 0.5.5 · Beta 0.5.0 · [LGPL-3.0-only](LICENSE.txt) · [第三方声明](NOTICE.txt)
+Minecraft Java 1.20.1 · Forge 47.x · Curvemeow 0.5.5 · Beta 0.5.0 · [GPL-3.0-only](LICENSE.txt) · [第三方声明](NOTICE.txt)
 
 CurvemeowMCP 通过模型上下文协议（MCP）让 AI 在 Minecraft 里建模。先用方块搭出轮廓，再选面调整曲率、切补实体或绘制跨格贴纸。应用在游戏内运行，无需安装 Blockbench。
 

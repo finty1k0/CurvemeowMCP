@@ -1,9 +1,8 @@
 CurvemeowMCP
-SPDX-License-Identifier: LGPL-3.0-only
+SPDX-License-Identifier: GPL-3.0-only
 
 The original code and assets of CurvemeowMCP are licensed under version 3
-of the GNU Lesser General Public License. See LICENSE.txt and the
-incorporated GNU General Public License in licenses/GPL-3.0.txt.
+of the GNU General Public License. See LICENSE.txt.
 
 Third-party components
 
@@ -27,3 +26,11 @@ Curvemeow (LGPL-3.0-only) is a separate mod dependency. The game provides
 Google Gson (Apache-2.0) for JSON and the JDK provides the HTTP server.
 Neither the core mod nor Gson is embedded in this add-on.
 https://github.com/google/gson
+
+WorldEdit 7.2.15 by sk89q, EngineHub and contributors is an optional,
+separately installed mod under the GNU General Public License version 3.
+This add-on does not redistribute WorldEdit.
+https://github.com/EngineHub/WorldEdit/blob/5ca4dff/LICENSE.txt
+
+SpongePowered Mixin (MIT) is supplied by Forge.
+https://github.com/SpongePowered/Mixin

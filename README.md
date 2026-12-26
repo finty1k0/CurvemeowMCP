@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Minecraft Java 1.20.1 · Forge 47.x · Curvemeow 0.5.5 · Beta 0.5.0 · [LGPL-3.0-only](LICENSE.txt) · [Third-party notices](NOTICE.txt)
+Minecraft Java 1.20.1 · Forge 47.x · Curvemeow 0.5.5 · Beta 0.5.0 · [GPL-3.0-only](LICENSE.txt) · [Third-party notices](NOTICE.txt)
 
 CurvemeowMCP lets AI clients model in Minecraft through the Model Context Protocol (MCP). Block out a shape with voxels, curve a face, cut or extend a solid and paint across blocks. The add-on runs inside Minecraft without a separate Blockbench installation.
 

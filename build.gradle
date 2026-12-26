@@ -13,14 +13,27 @@ minecraft {
 
 // Compile against the official-named classes. Never bundle or remap the core into this jar.
 def core = file(providers.gradleProperty('curveClasses').getOrElse('../0/build/classes/java/main'))
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
     compileOnly files(core)
+    // WorldEdit 7.2.15 for Forge 1.20.1. Supply the same mod JAR for offline builds.
+    if (providers.gradleProperty('worldeditJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('worldeditJar').get())
+    } else {
+        compileOnly 'maven.modrinth:1u6JkXh5:Wrlqaul6'
+    }
 }
 tasks.named('compileJava') {
     doFirst {
-        if (!new File(core, 'io/finty/curvemeow/modeling/VoxelMesh.class').exists())
-            throw new GradleException('Build Curvemeow 0.5.5 in ../0 first, or supply -PcurveClasses=<classes directory>')
+        if (!new File(core, 'io/finty/curvemeow/server/EditHistory.class').exists())
+            throw new GradleException('Build Curvemeow with the edit history API (c4ace17 or later) in ../0, or supply -PcurveClasses=<classes directory>')
     }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
