@@ -11,7 +11,7 @@ import com.sk89q.worldedit.util.SideEffectSet;
 import com.sk89q.worldedit.world.*;
 import com.sk89q.worldedit.world.block.*;
 
-import io.finty.curvemeow.forge.Cells;
+import io.finty.curvemeow.forge.CellVersion;
 import io.finty.curvemeow.mcp.ToolFailure;
 
 import net.minecraft.core.BlockPos;
@@ -21,7 +21,7 @@ import java.util.*;
 
 /** A sparse in-memory World. Even direct WorldEdit world writes during planning land here. */
 final class WorldPlan extends NullWorld {
-    static final int LIMIT = 32768;
+    static final int LIMIT = io.finty.curvemeow.mcp.WorldTools.MAX_BLOCKS;
     final String id = "we-" + UUID.randomUUID();
     final ServerPlayer player;
     final World world;
@@ -30,7 +30,7 @@ final class WorldPlan extends NullWorld {
     final Map<BlockVector3, BaseBlock> before = new LinkedHashMap<>();
     final Map<BlockVector3, BaseBlock> writes = new LinkedHashMap<>();
     final Map<BlockVector3, ModelData> models = new HashMap<>();
-    final Map<BlockVector3, Long> revisions = new HashMap<>();
+    final Map<BlockVector3, CellVersion> revisions = new HashMap<>();
     ClipboardHolder cut;
     private int visits;
 
@@ -75,8 +75,7 @@ final class WorldPlan extends NullWorld {
     private BaseBlock read(BlockVector3 p) {
         access(p);
         check(before.size() < LIMIT * 4, "Read budget exceeded");
-        var cells = Cells.of(player.serverLevel());
-        revisions.put(p, cells.revision(pos(p)));
+        revisions.put(p, CellVersion.at(player.serverLevel(), pos(p)));
         return world.getFullBlock(p);
     }
 
@@ -186,7 +185,7 @@ final class WorldPlan extends NullWorld {
             var p = e.getKey();
             access(p);
             if (!world.getFullBlock(p).equals(e.getValue())
-                    || Cells.of(player.serverLevel()).revision(pos(p)) != revisions.get(p))
+                    || !CellVersion.at(player.serverLevel(), pos(p)).equals(revisions.get(p)))
                 throw new ToolFailure(
                                 "WORLD_CONFLICT",
                                 "preview_id",

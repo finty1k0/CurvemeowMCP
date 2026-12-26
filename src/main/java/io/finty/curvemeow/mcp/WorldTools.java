@@ -11,7 +11,10 @@ import java.util.*;
 /**
  * Wire contract only. Coordinates are absolute, integer and inclusive, including inside a batch.
  */
-final class WorldTools {
+public final class WorldTools {
+    private WorldTools() {}
+
+    public static final int MAX_BLOCKS = 32768;
     static final Set<String> names = new HashSet<>();
     private static final String REGION = "from to ";
     private static final String BOUNDS =
@@ -28,6 +31,19 @@ final class WorldTools {
     }
 
     static void register() {
+        add(
+                READ,
+                "history",
+                "get_edit_history",
+                "",
+                "Shared server edit history, newest first. Excludes draft edits.");
+        add(
+                ACTION,
+                "history",
+                "redo",
+                "scope transaction_id",
+                "Redo one shared world transaction. Optional transaction_id checks the expected"
+                        + " entry.");
         add(
                 ACTION,
                 "selection",
@@ -199,6 +215,8 @@ final class WorldTools {
     static JsonObject parameter(String tool, String key) {
         var pos = array(3, 3, range(-30000000, 30000000));
         return switch (key) {
+            case "scope" -> text("world");
+            case "transaction_id" -> text();
             case "selection_type" ->
                     text(
                             "cuboid",

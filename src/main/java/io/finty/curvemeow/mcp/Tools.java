@@ -240,6 +240,14 @@ public final class Tools {
     }
 
     public static void enableWorldEdit() {
+        var undo = entries.get("undo").definition();
+        undo.getAsJsonObject("inputSchema")
+                .getAsJsonObject("properties")
+                .add("transaction_id", text());
+        undo.addProperty(
+                "description",
+                "Undo draft edits by default, or the latest shared edit with scope=world. Optional"
+                        + " transaction_id checks the expected entry.");
         WorldTools.register();
     }
 

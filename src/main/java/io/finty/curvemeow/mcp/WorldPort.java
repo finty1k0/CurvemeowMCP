@@ -14,5 +14,8 @@ public interface WorldPort {
 
     JsonObject call(ServerPlayer player, String name, JsonObject args);
 
+    /** Null means the world history hasn't moved since the last RPC. */
+    java.util.Collection<io.finty.curvemeow.mcp.model.Footprint> updates(ServerPlayer player);
+
     void clear();
 }

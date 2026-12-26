@@ -91,12 +91,21 @@ final class Session {
 
     JsonObject call(String tool, JsonObject args) {
         check(!closed, "Session ended");
+        if (worldEdit != null) {
+            var updates = game.run(worldEdit::updates);
+            if (updates != null) {
+                for (var binding : updates) drafts.rebind(binding);
+                plan = null;
+                overlay = null;
+                worldEdit.clear();
+            }
+        }
         if (worldEdit != null
                 && (Tools.worldTool(tool)
                         || (tool.equals("commit")
                                 && str(args, "preview_id", null).startsWith("we-")))) {
             var result = game.run(p -> worldEdit.call(p, tool, args));
-            if (result.has("preview_id") || result.has("committed")) {
+            if (result.has("preview_id") || result.has("committed") || result.has("redone")) {
                 plan = null;
                 overlay = null;
             }
@@ -200,6 +209,12 @@ final class Session {
                     if (steps != 1)
                         throw ToolFailure.invalid(
                                 "steps", "Only one world transaction can be undone at a time");
+                    if (worldEdit != null) {
+                        var result = game.run(p -> worldEdit.call(p, tool, args));
+                        plan = null;
+                        overlay = null;
+                        yield result;
+                    }
                     var restored = game.run(edits::undo);
                     drafts.rebind(restored.binding());
                     plan = null;
@@ -207,6 +222,7 @@ final class Session {
                     yield obj("restored", restored.count());
                 }
                 check(scope.equals("draft"), "scope must be draft or world");
+                check(!args.has("transaction_id"), "transaction_id requires scope=world");
                 var prior = drafts.previous(steps);
                 var result = preview(prior);
                 drafts.undo(steps);

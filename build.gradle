@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'io.finty.curvemeow.mcp'
-version = '0.5.0'
+version = '0.5.1'
 base.archivesName = 'curvemeow-mcp'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -33,7 +33,7 @@ dependencies {
 tasks.named('compileJava') {
     doFirst {
         if (!new File(core, 'io/finty/curvemeow/server/EditHistory.class').exists())
-            throw new GradleException('Build Curvemeow with the edit history API (c4ace17 or later) in ../0, or supply -PcurveClasses=<classes directory>')
+            throw new GradleException('Build Curvemeow 0.5.6 with the edit history API in ../0, or supply -PcurveClasses=<classes directory>')
     }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "io.finty.curvemeow.mcp.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["EditSessionMixin", "BlockCopyMixin"],
+  "plugin": "io.finty.curvemeow.mcp.mixin.OptionalBridge",
   "injectors": { "defaultRequire": 1 }
 }

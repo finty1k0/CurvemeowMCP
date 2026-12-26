@@ -120,7 +120,7 @@ public final class WorldEdits {
                 List.copyOf(conflicts));
     }
 
-    private static Result result(BatchEdits.Result result) {
+    public static Result result(BatchEdits.Result result) {
         if (result.group() == null) return new Result(result.count(), null);
         var members =
                 result.members().stream()

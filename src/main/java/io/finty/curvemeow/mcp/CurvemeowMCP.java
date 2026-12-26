@@ -7,6 +7,7 @@ public final class CurvemeowMCP {
     public CurvemeowMCP() {
         if (net.minecraftforge.fml.ModList.get().isLoaded("worldedit") && historyAvailable()) {
             Tools.enableWorldEdit();
+            io.finty.curvemeow.mcp.worldedit.SharedHistory.install();
         }
     }
 
@@ -27,5 +28,5 @@ public final class CurvemeowMCP {
     }
 
     public static final String ID = "curvemeow_mcp";
-    public static final String VERSION = "0.5.0";
+    public static final String VERSION = "0.5.1";
 }

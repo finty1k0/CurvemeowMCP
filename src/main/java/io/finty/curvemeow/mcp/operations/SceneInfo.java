@@ -220,6 +220,23 @@ public final class SceneInfo {
                                         + " UUIDs are temporary.",
                                 "Use merge_into for a continuous object. Distinct objects cannot"
                                         + " share a block."));
+        if (Tools.worldTool("execute_worldedit")) {
+            data.add(
+                    "worldedit",
+                    obj(
+                            "batch",
+                            "execute_worldedit",
+                            "coordinates",
+                            "absolute, inclusive",
+                            "max_blocks",
+                            WorldTools.MAX_BLOCKS,
+                            "shared_history",
+                            true,
+                            "history_limit",
+                            64,
+                            "history_note",
+                            "Engine histories may expire earlier."));
+        }
         if (flag(a, "include_tools", false))
             data.add("tools", new Gson().toJsonTree(Tools.summary()));
         return data;

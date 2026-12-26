@@ -3,6 +3,7 @@ package io.finty.curvemeow.mcp.worldedit;
 import static io.finty.curvemeow.mcp.Json.*;
 
 import com.sk89q.worldedit.EditSession;
+import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.extent.*;
 import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import com.sk89q.worldedit.forge.ForgeAdapter;
@@ -13,7 +14,10 @@ import com.sk89q.worldedit.math.transform.Transform;
 import com.sk89q.worldedit.world.block.BaseBlock;
 
 import io.finty.curvemeow.server.BatchEdits;
+import io.finty.curvemeow.server.EditSnapshot;
 import io.finty.curvemeow.templates.Mpd.Group;
+
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.*;
 
@@ -28,6 +32,11 @@ public final class EditRecord {
     private final Map<BlockVector3, ModelData> incoming = new HashMap<>();
     private final Map<BlockVector3, ModelData> after = new HashMap<>();
     private final Map<BlockVector3, BaseBlock> results = new HashMap<>();
+    private final Map<BlockVector3, BaseBlock> originals = new HashMap<>();
+    private final Set<BlockVector3> captured = new HashSet<>();
+    private List<EditSnapshot> links = new ArrayList<>();
+    private LocalSession pending;
+    private boolean recorded, mcp;
     private final Set<UUID> groups = new HashSet<>();
     private boolean closed;
 
@@ -53,6 +62,7 @@ public final class EditRecord {
         if (closed || before.containsKey(p)) return;
         var level = world.getWorld();
         if (!level.hasChunkAt(WorldPlan.pos(p))) return;
+        snapshot(SharedHistory.owner(level), p, links);
         var value = ModelData.read(level, p);
         if (value == null) return;
         before.put(p, value);
@@ -67,17 +77,83 @@ public final class EditRecord {
     }
 
     void stage(Map<BlockVector3, ModelData> models) {
+        mcp = true;
         incoming.putAll(models);
+    }
+
+    private void snapshot(ServerPlayer player, BlockVector3 p, List<EditSnapshot> saved) {
+        if (player == null || captured.contains(p)) return;
+        var q = WorldPlan.pos(p);
+        if (!SharedHistory.get(player).watches(q)) return;
+        var level = player.serverLevel();
+        var group = io.finty.curvemeow.forge.Cells.of(level).group(q);
+        var targets = group == null ? Set.of(q) : BatchEdits.members(level, group.id());
+        try {
+            saved.add(EditSnapshot.capture(player, targets));
+            for (var target : targets) captured.add(ForgeAdapter.adapt(target));
+        } catch (IllegalArgumentException ignored) {
+            // Some WorldEdit blocks cannot carry a core snapshot. Their history stays independent.
+        }
+    }
+
+    List<EditSnapshot> capture(ServerPlayer player) {
+        var saved = new ArrayList<EditSnapshot>();
+        captured.clear();
+        for (var p : results.keySet()) snapshot(player, p, saved);
+        for (var p : before.keySet()) snapshot(player, p, saved);
+        captured.clear();
+        return saved;
+    }
+
+    List<EditSnapshot> exchange(List<EditSnapshot> saved) {
+        var old = links;
+        links = saved;
+        return old;
+    }
+
+    void validate(boolean redo) {
+        var level = world.getWorld();
+        var blocks = redo ? originals : results;
+        var models = redo ? before : after;
+        blocks.forEach(
+                (p, block) -> {
+                    check(
+                            level.hasChunkAt(WorldPlan.pos(p))
+                                    && world.getFullBlock(p).equals(block)
+                                    && Objects.equals(ModelData.read(level, p), models.get(p)),
+                            "World changed at " + p);
+                });
+        models.forEach(
+                (p, m) ->
+                        check(
+                                level.hasChunkAt(WorldPlan.pos(p))
+                                        && Objects.equals(ModelData.read(level, p), m),
+                                "Group changed at " + p));
+    }
+
+    // Commands remember before close; the MCP writer remembers after checking the flushed world.
+    public void remember(LocalSession owner, EditSession edit) {
+        if (recorded) return;
+        if (!closed) {
+            pending = owner;
+            return;
+        }
+        recorded = true;
+        pending = null;
+        SharedHistory.remember(owner, edit, mcp);
     }
 
     public void finish(EditSession session) {
         if (closed) return;
         closed = true;
         var level = world.getWorld();
-        var it = session.getChangeSet().forwardIterator();
+        // BlockOptimizedHistory synthesizes both fields from one side of the change.
+        // Only its backward iterator carries the original blocks.
+        var it = session.getChangeSet().backwardIterator();
         while (it.hasNext()) {
             if (!(it.next() instanceof BlockChange change)) continue;
             var p = change.getPosition();
+            originals.put(p, change.getPrevious());
             results.put(p, world.getFullBlock(p));
         }
         // Reading the source of a copy must never make it an undo target.
@@ -96,6 +172,11 @@ public final class EditRecord {
                                                 || !affectedGroups.contains(
                                                         e.getValue().group().id())));
         after.putAll(before);
+        links.removeIf(
+                snapshot ->
+                        snapshot.cells().keySet().stream()
+                                .map(ForgeAdapter::adapt)
+                                .noneMatch(p -> results.containsKey(p) || before.containsKey(p)));
         for (var p : results.keySet()) {
             if (!incoming.containsKey(p) && !before.containsKey(p)) continue;
             var placed = incoming.get(p);
@@ -107,6 +188,8 @@ public final class EditRecord {
         incoming.clear();
         ModelData.detachPartial(after);
         ModelData.publish(level, after);
+        captured.clear();
+        if (pending != null) remember(pending, session);
     }
 
     public void restore(boolean redo) {

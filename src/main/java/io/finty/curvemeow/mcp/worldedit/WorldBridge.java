@@ -21,6 +21,15 @@ import java.util.*;
 
 public final class WorldBridge implements WorldPort {
     private WorldPlan pending;
+    private long revision = -1;
+
+    @Override
+    public Collection<io.finty.curvemeow.mcp.model.Footprint> updates(ServerPlayer player) {
+        var h = SharedHistory.get(player);
+        if (revision == h.revision()) return null;
+        revision = h.revision();
+        return h.bindings();
+    }
 
     @Override
     public void clear() {
@@ -33,6 +42,19 @@ public final class WorldBridge implements WorldPort {
             var actor = ForgeAdapter.adaptPlayer(player);
             var session = WorldEdit.getInstance().getSessionManager().get(actor);
             check(actor.hasPermission("worldedit.region.set"), "WorldEdit permission required");
+            if (name.equals("get_edit_history")) return SharedHistory.get(player).list();
+            if (name.equals("undo") || name.equals("redo")) {
+                var result =
+                        SharedHistory.get(player)
+                                .replay(
+                                        player,
+                                        name.equals("redo"),
+                                        args.has("transaction_id")
+                                                ? str(args, "transaction_id", null)
+                                                : null);
+                pending = null;
+                return result;
+            }
             if (name.equals("commit")) {
                 var plan = pending;
                 if (plan == null || !plan.id.equals(str(args, "preview_id", null)))
@@ -51,6 +73,7 @@ public final class WorldBridge implements WorldPort {
             check(
                     session.getMask() == null,
                     "Clear the global WorldEdit mask first or pass a tool mask");
+            int count = 1;
             if (name.equals("execute_worldedit")) {
                 int index = 0;
                 for (var item : args.getAsJsonArray("operations")) {
@@ -71,12 +94,9 @@ public final class WorldBridge implements WorldPort {
                     }
                     index++;
                 }
-                var summary = plan.summary(index);
-                pending = plan;
-                return summary;
-            }
-            edit(plan, name, args);
-            var summary = plan.summary(1);
+                count = index;
+            } else edit(plan, name, args);
+            var summary = plan.summary(count);
             pending = plan;
             return summary;
         } catch (Exception failure) {
