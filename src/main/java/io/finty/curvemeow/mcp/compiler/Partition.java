@@ -73,9 +73,19 @@ public final class Partition {
                                 layers.getOrDefault(key, List.of()));
                 rendered += piece.preview().size();
                 check(rendered <= 131072, "Preview exceeds 131072 rendered triangles");
-                check(
-                        out.put(key, piece) == null,
-                        "Objects share block " + key + "; union with box_add on the same object");
+                var prior = out.put(key, piece);
+                if (prior != null)
+                    throw new io.finty.curvemeow.mcp.ToolFailure(
+                                    "SHARED_BLOCK",
+                                    "",
+                                    "Objects "
+                                            + prior.object()
+                                            + " and "
+                                            + piece.object()
+                                            + " share block "
+                                            + key,
+                                    "Use merge_into on one voxel object.")
+                            .target(piece.object());
             }
         }
         return Collections.unmodifiableMap(out);

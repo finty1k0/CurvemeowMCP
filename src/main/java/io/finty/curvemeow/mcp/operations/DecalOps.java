@@ -12,42 +12,6 @@ import io.finty.curvemeow.modeling.Facet;
 import java.util.*;
 
 final class DecalOps {
-    static void register(OperationCatalog ops) {
-        String fields =
-                "name object? location? normal? face_index? vertices? material? color?"
-                        + " layer_index?";
-        ops.add(
-                "decal.add",
-                fields,
-                "Add a named opaque decal to a mesh object (active by default). Pick with location"
-                    + " on the surface and outward normal (default +Y), face_index from"
-                    + " fields=[faces], or the selected face. Use material (#RRGGBB or"
-                    + " namespace:block) or sRGB color [r,g,b,1] in 0..1. Omit vertices for the"
-                    + " connected face, or supply 3..32 workspace XYZ vertices. Last layer wins.",
-                (w, a) -> write(w, a, false));
-        ops.add(
-                "decal.update",
-                fields,
-                "Patch a named decal, preserving omitted fields. vertices=[] covers the whole face."
-                        + " To move a polygon supply its new vertices and pick. layer_index is"
-                        + " zero-based from bottom.",
-                (w, a) -> write(w, a, true));
-        ops.add(
-                "decal.remove",
-                "name object?",
-                "Remove a named stroke across all cells of one object.",
-                (w, a) -> target(w, a).removeDecal(str(a, "name", null)));
-        ops.add(
-                "decal.list",
-                "object? name? offset_index? limit?",
-                "Standalone read only. List named strokes of the active or named object, optionally"
-                        + " by exact name. Does not replace the preview. Also available via"
-                        + " get_scene_info with fields=[decals].",
-                (w, a) -> {
-                    throw new IllegalArgumentException("Use decal.list as a separate batch");
-                });
-    }
-
     private static Model target(Workspace w, JsonObject a) {
         String name = str(a, "object", w.activeName());
         Model m = w.objects().get(name);

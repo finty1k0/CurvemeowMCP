@@ -126,7 +126,7 @@ public final class WorldEdits {
     }
 
     public Result commit(ServerPlayer player, Plan plan, String id) {
-        check(plan != null && plan.id.equals(id), "Preview expired. Use workspace.preview");
+        check(plan != null && plan.id.equals(id), "Preview expired. Use refresh_preview");
         if (!plan.conflicts.isEmpty())
             throw new IllegalArgumentException("Resolve then refresh: " + plan.conflicts.get(0));
         return result(api.commitTracked(player, plan.batch, plan.group));

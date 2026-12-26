@@ -12,6 +12,33 @@ import java.util.*;
 public final class Workspace {
     public final V origin, size;
     public final double grid;
+    private UUID id = UUID.randomUUID();
+    public String title = "untitled";
+
+    public UUID id() {
+        return id;
+    }
+
+    public String resolve(String key) {
+        for (var e : objects.entrySet())
+            if (e.getValue().id().toString().equals(key)) return e.getKey();
+        if (objects.containsKey(key)) return key;
+        throw new io.finty.curvemeow.mcp.ToolFailure(
+                        "ELEMENT_NOT_FOUND",
+                        "id",
+                        "No element named " + key,
+                        "Inspect list_outline for current names and UUIDs.")
+                .target(key);
+    }
+
+    public static boolean uuidLike(String key) {
+        return key.matches("(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+    }
+
+    public Model model(String key) {
+        return objects.get(resolve(key));
+    }
+
     private String active = "";
     private Footprint binding;
     private boolean grouped;
@@ -83,6 +110,8 @@ public final class Workspace {
 
     public Workspace copy() {
         Workspace next = new Workspace(origin, size, grid);
+        next.id = id;
+        next.title = title;
         next.active = active;
         next.binding = binding;
         next.grouped = grouped;
@@ -97,6 +126,13 @@ public final class Workspace {
     }
 
     public void add(String name, Model m) {
+        if (objects.containsKey(name)
+                || objects.values().stream().anyMatch(o -> o.id().toString().equals(name)))
+            throw new io.finty.curvemeow.mcp.ToolFailure(
+                    "NAME_CONFLICT",
+                    "name",
+                    "Duplicate or conflicting name " + name,
+                    "Choose a unique name.");
         check(
                 !name.isBlank()
                         && name.length() <= 48

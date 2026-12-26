@@ -5,6 +5,7 @@ import static io.finty.curvemeow.mcp.Json.*;
 import com.google.gson.*;
 
 import io.finty.curvemeow.mcp.CurvemeowMCP;
+import io.finty.curvemeow.mcp.ToolFailure;
 import io.finty.curvemeow.mcp.Tools;
 
 import java.util.*;
@@ -74,12 +75,15 @@ public final class Rpc {
                                         "isError",
                                         false);
                     } catch (RuntimeException e) {
+                        JsonObject data = obj("error", ToolFailure.wrap(e).detail);
                         result =
                                 obj(
                                         "isError",
                                         true,
                                         "content",
-                                        List.of(obj("type", "text", "text", error(e))));
+                                        List.of(obj("type", "text", "text", data.toString())),
+                                        "structuredContent",
+                                        data);
                     }
                 }
                 default -> {

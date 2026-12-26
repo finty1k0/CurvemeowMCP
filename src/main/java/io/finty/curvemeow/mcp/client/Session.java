@@ -59,20 +59,12 @@ final class Session {
 
     JsonObject call(String tool, JsonObject args) {
         check(!closed, "Session ended");
+        if (Tools.batchable(tool) || tool.equals("execute_operations")) return edit(tool, args);
         return switch (tool) {
-            case "get_addon_status" ->
-                    obj(
-                            "version",
-                            CurvemeowMCP.VERSION,
-                            "mode",
-                            "private creative",
-                            "dimension",
-                            game.dimension(),
-                            "workspace",
-                            drafts.current() != null);
-            case "get_operations" -> operations.catalog(str(args, "prefix", ""));
-            case "get_scene_info" -> scene(args);
-            case "execute_operations" -> edit(args.getAsJsonArray("operations"));
+            case "refresh_preview" -> {
+                check(drafts.current() != null, "No project");
+                yield preview(drafts.current());
+            }
             case "commit" -> {
                 String id = str(args, "preview_id", null);
                 var committed = game.run(p -> edits.commit(p, plan, id));
@@ -102,64 +94,23 @@ final class Session {
                 drafts.undo();
                 yield result;
             }
-            case "look" ->
-                    Views.look(args, latest, () -> !closed && matches(Minecraft.getInstance()));
             default -> throw new IllegalArgumentException("Unknown tool");
         };
     }
 
-    private JsonObject scene(JsonObject args) {
-        JsonObject info =
-                game.run(
-                        p ->
-                                obj(
-                                        "dimension",
-                                        game.dimension(),
-                                        "player",
-                                        xyz(Coordinates.v(p.position())),
-                                        "look",
-                                        xyz(Coordinates.v(p.getLookAngle()))));
-        Workspace w = drafts.current();
-        if (w != null) {
-            info.add("workspace", SceneInfo.describe(w, args));
-            if (args.has("fields")
-                    && args.getAsJsonArray("fields").contains(new JsonPrimitive("world")))
-                info.add("world", game.run(p -> Area.read(p, w.origin, w.size)));
-        }
-        if (plan != null) info.add("preview", summary(plan, latest));
-        return info;
-    }
-
-    private JsonObject edit(JsonArray batch) {
-        check(
-                batch != null && !batch.isEmpty() && batch.size() <= 128,
-                "Expected 1..128 operations");
-        if (batch.size() == 1 && batch.get(0).isJsonObject()) {
-            var item = batch.get(0).getAsJsonObject();
-            String op = str(item, "op", null);
-            if (op.equals("voxel.list")) return operations.voxels(drafts.current(), item);
-            if (op.equals("decal.list")) return operations.decals(drafts.current(), item);
-            if (op.equals("workspace.save") || op.equals("workspace.open")) {
-                String name = str(item, "name", null);
-                operations.validate(item);
-                game.run(p -> true);
-                if (op.equals("workspace.save")) {
-                    projects.save(name, drafts.current());
-                    return obj("saved", name);
-                }
-                var w = projects.load(name);
-                var result = preview(w);
-                drafts.accept(w);
-                return result;
-            }
-        }
+    private JsonObject edit(String tool, JsonObject args) {
         V origin = game.run(p -> Coordinates.v(p.blockPosition().relative(p.getDirection(), 3)));
-        Workspace next = operations.apply(drafts.current(), batch, origin);
-        var result = preview(next);
-        if (!(batch.size() == 1
-                && "workspace.preview"
-                        .equals(batch.get(0).getAsJsonObject().get("op").getAsString())))
-            drafts.accept(next);
+        var edited = operations.apply(drafts.current(), tool, args, origin);
+        JsonObject result;
+        if (edited.changed()) {
+            result = preview(edited.draft());
+            drafts.accept(edited.draft());
+        } else
+            result =
+                    plan == null
+                            ? obj("preview_id", null, "can_commit", false)
+                            : summary(plan, latest);
+        edited.describe(result, tool.equals("execute_operations"));
         return result;
     }
 
@@ -170,11 +121,16 @@ final class Session {
             plan = null;
             return obj("workspace", null);
         }
-        var parts = Partition.compile(w);
+        Map<V, Partition.Piece> parts;
+        try {
+            parts = Partition.compile(w);
+        } catch (RuntimeException ex) {
+            throw ToolFailure.wrap(ex).phase("compile");
+        }
         var next = game.run(player -> edits.preview(player, w, parts));
         Drawing drawing = new Drawing(w.origin, parts, !next.conflicts().isEmpty());
         var result = summary(next, drawing);
-        result.add("workspace", SceneInfo.describe(w, obj()));
+        result.add("workspace", SceneInfo.describe(w));
         plan = next;
         latest = drawing;
         overlay = drawing;

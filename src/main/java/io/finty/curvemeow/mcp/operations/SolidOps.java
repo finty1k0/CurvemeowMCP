@@ -6,34 +6,11 @@ import static io.finty.curvemeow.mcp.model.Space.*;
 import com.google.gson.*;
 
 import io.finty.curvemeow.geometry.*;
-import io.finty.curvemeow.modeling.Step;
 
 import java.util.*;
 
 final class SolidOps {
-    static void register(OperationCatalog ops) {
-        for (boolean add : new boolean[] {false, true}) {
-            ops.add(
-                    add ? "mesh.add" : "mesh.cut",
-                    "faces seed",
-                    (add
-                                    ? "Join an outward patch. Seed inside the added volume."
-                                    : "Cut along an inward patch. Seed inside the volume to"
-                                            + " discard.")
-                            + " After voxel.to_mesh, repeat on the current solid. Local block"
-                            + " units. Supply 1..64 faces as arrays of 3/4 corners or 6/9 nodes"
-                            + " (corners, cyclic edge midpoints, optional quad center). null for"
-                            + " automatic non-corners. Rim must meet the old surface.",
-                    (w, a) ->
-                            w.active()
-                                    .append(
-                                            w.size,
-                                            w.grid,
-                                            new Step(add, faces(a), vec(a, "seed").snap())));
-        }
-    }
-
-    private static List<Face> faces(JsonObject a) {
+    static List<Face> faces(JsonObject a) {
         JsonArray rows = a.getAsJsonArray("faces");
         List<Face> out = new ArrayList<>();
         for (var row : rows) {

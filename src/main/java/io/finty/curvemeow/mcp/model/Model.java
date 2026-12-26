@@ -12,6 +12,51 @@ import java.util.function.UnaryOperator;
  * Editable object. The derived solid is owned and invalidated here, never by individual commands.
  */
 public final class Model {
+    private UUID id = UUID.randomUUID(), geometry = UUID.randomUUID();
+
+    public UUID id() {
+        return id;
+    }
+
+    public UUID geometry() {
+        return geometry;
+    }
+
+    public void invalidate() {
+        geometry = UUID.randomUUID();
+    }
+
+    public record State(
+            List<V> voxels,
+            String material,
+            boolean mesh,
+            Facet selection,
+            Profile profile,
+            Face sheet,
+            List<Step> steps,
+            List<DecalLayer> decals) {}
+
+    public State state() {
+        return new State(
+                List.copyOf(voxels),
+                material,
+                mesh,
+                selection,
+                profile,
+                sheet,
+                List.copyOf(steps),
+                List.copyOf(decals));
+    }
+
+    public String kind(double grid) {
+        if (mesh)
+            return !steps.isEmpty()
+                    ? "solid"
+                    : sheet != null ? "sheet" : profile != null ? "profile" : "base";
+        V d = Space.max(voxels).minus(Space.min(voxels)).mul(1 / grid).plus(V.ONE);
+        return d.x() * d.y() * d.z() == voxels.size() ? "box" : "voxel_set";
+    }
+
     private final Set<V> voxels = new TreeSet<>();
     private final List<DecalLayer> decals = new ArrayList<>();
     private final List<Step> steps = new ArrayList<>();
@@ -40,7 +85,7 @@ public final class Model {
     }
 
     public void insertDecal(int index, DecalLayer layer) {
-        check(mesh, "Use voxel.to_mesh before adding decals");
+        check(mesh, "Convert to mesh before adding decals");
         check(
                 decals.size() < 128 && index >= 0 && index <= decals.size(),
                 "Invalid decal layer or object exceeds 128 decals");
@@ -80,6 +125,8 @@ public final class Model {
 
     public Model copy() {
         Model m = new Model();
+        m.id = id;
+        m.geometry = geometry;
         m.voxels.addAll(voxels);
         m.steps.addAll(steps);
         m.decals.addAll(decals);
@@ -98,7 +145,7 @@ public final class Model {
     }
 
     private void editable() {
-        check(!mesh, "Switch back with mesh.to_voxel before editing the voxel base");
+        check(!mesh, "Use set_geometry_mode to return to voxels first");
     }
 
     public void voxel(V p, boolean add) {
@@ -135,10 +182,8 @@ public final class Model {
     }
 
     public void requireBaseMesh() {
-        check(mesh, "Use voxel.to_mesh first");
-        check(
-                steps.isEmpty(),
-                "Solid history active. Continue with mesh.cut/add or reset via mesh.to_voxel");
+        check(mesh, "Switch to mesh mode first");
+        check(steps.isEmpty(), "Solid history active. Continue with cut_mesh or add_mesh");
     }
 
     public void select(Facet face) {
@@ -161,7 +206,7 @@ public final class Model {
     }
 
     public void append(V size, double grid, Step step) {
-        check(mesh && sheet == null, "Requires a closed voxel.to_mesh solid");
+        check(mesh && sheet == null, "Requires a closed solid");
         check(steps.size() < Modeling.MAX_STEPS, "Maximum 128 steps per solid");
         Body base = body != null ? body : Modeling.initial(size, grid, voxels, profile);
         body = Modeling.apply(size, base, step);
