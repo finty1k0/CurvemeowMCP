@@ -77,6 +77,30 @@ final class VoxelOps {
         result.addProperty(add ? "added" : "removed", count);
     }
 
+    static void points(Workspace w, JsonObject a, JsonObject result) {
+        boolean add = str(a, "action", null).equals("add");
+        Model m = target(w, str(a, "id", null), add);
+        ElementOps.requireVoxels(m);
+        int before = m.voxels().size(), index = 0;
+        for (var v : a.getAsJsonArray("locations")) {
+            V point = vector(v, "location");
+            try {
+                w.bounds(point, point.plus(V.ONE.mul(w.grid)));
+            } catch (RuntimeException ex) {
+                throw ToolFailure.wrap(ex).at("locations[" + index + "]");
+            }
+            m.voxel(point, add);
+            index++;
+        }
+        int count = Math.abs(before - m.voxels().size());
+        result.addProperty(add ? "added" : "removed", count);
+        if (count != 0) m.invalidate();
+        if (m.voxels().isEmpty()) {
+            result.addProperty("removed_element", w.activeName());
+            w.deleteActive();
+        }
+    }
+
     static void fill(Workspace w, Model m, V from, V to, boolean add) {
         w.bounds(from, to);
         V d = to.minus(from).mul(1 / w.grid);

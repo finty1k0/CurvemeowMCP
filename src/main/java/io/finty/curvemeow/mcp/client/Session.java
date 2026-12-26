@@ -23,7 +23,7 @@ import java.util.*;
  * One HTTP worker owns the draft. Server owns undo and world state. Render reads immutable pieces.
  */
 final class Session {
-    private final Operations operations = new Operations();
+    private final Operations operations;
     private final Drafts drafts = new Drafts();
     private final GameThread game;
     private final Projects projects;
@@ -36,6 +36,7 @@ final class Session {
 
     Session(Minecraft mc) {
         game = new GameThread(mc);
+        operations = new Operations(block -> game.run(p -> WorldEdits.allowed(block)));
         projects =
                 new Projects(
                         mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT),
@@ -57,10 +58,70 @@ final class Session {
         overlay = null;
     }
 
+    private Workspace project() {
+        var w = drafts.current();
+        check(w != null, "Create or open a project first");
+        return w;
+    }
+
+    private static String version(String mod) {
+        return net.minecraftforge.fml.ModList.get()
+                .getModContainerById(mod)
+                .map(c -> c.getModInfo().getVersion().toString())
+                .orElse("unknown");
+    }
+
+    private JsonObject world(JsonObject args) {
+        Workspace w = flag(args, "include_blocks", false) ? project() : null;
+        return game.run(
+                p -> {
+                    var data =
+                            obj(
+                                    "dimension",
+                                    game.dimension(),
+                                    "player",
+                                    xyz(Coordinates.v(p.position())),
+                                    "look",
+                                    xyz(Coordinates.v(p.getLookAngle())));
+                    if (w != null) data.add("world", Area.read(p, w.origin, w.size));
+                    return data;
+                });
+    }
+
     JsonObject call(String tool, JsonObject args) {
         check(!closed, "Session ended");
         if (Tools.batchable(tool) || tool.equals("execute_operations")) return edit(tool, args);
         return switch (tool) {
+            case "get_capabilities" ->
+                    SceneInfo.capabilities(
+                            drafts.current(),
+                            args,
+                            version("minecraft"),
+                            version("forge"),
+                            version("curvemeow"));
+            case "get_project_info" ->
+                    SceneInfo.project(
+                            drafts.current(), plan == null ? null : summary(plan, latest));
+            case "get_world_info" -> world(args);
+            case "list_outline" -> SceneInfo.outline(project(), args);
+            case "get_selection" -> SceneInfo.selection(project());
+            case "get_mesh_info" -> MeshInfo.read(project(), args);
+            case "save_project" -> {
+                String name = str(args, "name", null);
+                game.run(p -> true);
+                projects.save(name, project());
+                yield obj("saved", name);
+            }
+            case "open_project" -> {
+                String name = str(args, "name", null);
+                game.run(p -> true);
+                var w = projects.load(name);
+                w.title = name;
+                var result = preview(w);
+                drafts.accept(w);
+                result.addProperty("changed", true);
+                yield result;
+            }
             case "refresh_preview" -> {
                 check(drafts.current() != null, "No project");
                 yield preview(drafts.current());

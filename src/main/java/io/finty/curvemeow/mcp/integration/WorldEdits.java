@@ -52,6 +52,13 @@ public final class WorldEdits {
                 "Group membership changed since project save");
     }
 
+    public static boolean allowed(String block) {
+        var id = ResourceLocation.tryParse(block);
+        return id != null
+                && BuiltInRegistries.BLOCK.containsKey(id)
+                && Materials.allowed(BuiltInRegistries.BLOCK.get(id));
+    }
+
     private static State target(Piece piece, Mpd.Group group) {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(piece.material()));
         check(Materials.allowed(block), "Unsupported material " + piece.material());

@@ -20,6 +20,13 @@ public final class Json {
         if (!ok) throw new IllegalArgumentException(message);
     }
 
+    public static boolean flag(JsonObject args, String key, boolean fallback) {
+        if (!args.has(key)) return fallback;
+        var value = args.get(key);
+        check(value instanceof JsonPrimitive p && p.isBoolean(), "Expected boolean: " + key);
+        return value.getAsBoolean();
+    }
+
     public static String str(JsonObject a, String key, String fallback) {
         if (!a.has(key) && fallback != null) return fallback;
         JsonElement v = a.get(key);

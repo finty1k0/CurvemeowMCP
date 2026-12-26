@@ -38,10 +38,28 @@ final class MeshOps {
                         && (point.get(i) <= face.lo().get(i) || point.get(i) >= face.hi().get(i)))
                     throw ambiguous();
         }
-        if (a.has("face")) throw ToolFailure.invalid("face", "Use the current base face key");
+        if (a.has("face") || a.has("elements")) {
+            String key =
+                    a.has("face")
+                            ? str(a, "face", null)
+                            : a.getAsJsonArray("elements").get(0).getAsString();
+            var shell = Facet.shell(m.voxels(), w.grid);
+            if (m.sheet() != null)
+                throw ToolFailure.mode("Sheet triangles are available only for decals");
+            face = shell.get(MeshInfo.faceIndex(m, key, shell.size()));
+        }
         if (face == null) throw ambiguous();
         m.select(face);
         return face;
+    }
+
+    static void select(Workspace w, JsonObject a, JsonObject response) {
+        if (!a.has("elements") && !a.has("point")) throw ambiguous();
+        Model m = activate(w, a);
+        if (m.sheet() != null)
+            throw ToolFailure.mode("Use sheet nodes instead of selecting sheet triangles");
+        choose(w, m, a);
+        response.add("selection", SceneInfo.selection(w));
     }
 
     static ToolFailure ambiguous() {

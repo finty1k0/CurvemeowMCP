@@ -123,6 +123,13 @@ public final class Model {
         return body;
     }
 
+    public Model duplicate() {
+        Model m = copy();
+        m.id = UUID.randomUUID();
+        m.invalidate();
+        return m;
+    }
+
     public Model copy() {
         Model m = new Model();
         m.id = id;
@@ -157,6 +164,7 @@ public final class Model {
     public void transform(UnaryOperator<V> op) {
         editable();
         transformBase(op);
+        invalidate();
     }
 
     private void transformBase(UnaryOperator<V> op) {

@@ -14,6 +14,12 @@ import java.util.*;
 
 /** Always validate every call first. Mutations below this boundary only see a private copy. */
 public final class Operations {
+    private final java.util.function.Predicate<String> material;
+
+    public Operations(java.util.function.Predicate<String> material) {
+        this.material = material;
+    }
+
     private record Call(String name, JsonObject args) {}
 
     public record Edit(Workspace draft, boolean changed, JsonArray results, JsonArray affected) {
@@ -82,11 +88,17 @@ public final class Operations {
         var affected = new LinkedHashMap<UUID, JsonObject>();
         var initial = state(w);
         var before = initial;
+        var verified = new HashSet<String>();
         for (Call call : calls) {
             int i = results.size();
             var response = obj("index", i, "name", call.name);
             try {
                 JsonObject a = call.args;
+                if (a.has("texture")) {
+                    String block = str(a, "texture", null);
+                    if (verified.add(block) && !material.test(block))
+                        throw ToolFailure.invalid("texture", "Unsupported base block " + block);
+                }
                 if (call.name.equals("create_project")) {
                     w =
                             new Workspace(
@@ -185,7 +197,9 @@ public final class Operations {
             case "place_cube", "subtract_cube" ->
                     VoxelOps.boxes(w, args, name.equals("place_cube"), response);
             case "create_arch" -> MeshOps.arch(w, args);
-            default -> throw ToolFailure.invalid("name", "Unknown edit " + name);
+            case "edit_voxels" -> VoxelOps.points(w, args, response);
+            case "select_mesh_elements" -> MeshOps.select(w, args, response);
+            default -> ElementOps.apply(w, name, args, response);
         }
     }
 }

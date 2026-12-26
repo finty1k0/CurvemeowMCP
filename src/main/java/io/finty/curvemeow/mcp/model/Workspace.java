@@ -87,6 +87,28 @@ public final class Workspace {
         active = objects.keySet().stream().findFirst().orElse("");
     }
 
+    public void remove(String name) {
+        if (active.equals(name)) deleteActive();
+        else check(objects.remove(name) != null, "Unknown object");
+    }
+
+    public void rename(String oldName, String newName) {
+        if (oldName.equals(newName)) return;
+        if (objects.containsKey(newName) || uuidLike(newName))
+            throw new io.finty.curvemeow.mcp.ToolFailure(
+                    "NAME_CONFLICT",
+                    "name",
+                    "Conflicting name " + newName,
+                    "Use a unique object name.");
+        check(
+                !newName.isBlank() && newName.length() <= 48 && objects.containsKey(oldName),
+                "Invalid name");
+        var old = new LinkedHashMap<>(objects);
+        objects.clear();
+        old.forEach((n, m) -> objects.put(n.equals(oldName) ? newName : n, m));
+        if (active.equals(oldName)) active = newName;
+    }
+
     public void group() {
         if (binding == null) binding = new Footprint(UUID.randomUUID(), List.of());
         grouped = true;
